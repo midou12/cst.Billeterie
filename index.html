@@ -1,0 +1,2770 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CST Billetterie & Caisses — Cité des Sciences à Tunis</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Police Inter & Noto Sans Arabic -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Noto+Sans+Arabic:wght@500;700&display=swap" rel="stylesheet">
+  <!-- Font Awesome pour icônes institutionnelles -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <script>
+    // Gestion globale des erreurs pour éviter toute rupture silencieuse dans l'aperçu
+    window.onerror = function(msg, url, lineNo) {
+      console.warn('CST App Notice:', msg, 'Line:', lineNo);
+      return true;
+    };
+  </script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            arabic: ['Noto Sans Arabic', 'sans-serif'],
+          },
+          colors: {
+            cst: {
+              red: '#C8102E',
+              redDark: '#A00D24',
+              redLight: '#FDF2F4',
+              navy: '#0F2942',
+              navyLight: '#1B3F63',
+              bg: '#F4F6F9',
+              slate: '#334155',
+            }
+          },
+          boxShadow: {
+            'soft': '0 4px 20px -2px rgba(15, 41, 66, 0.06)',
+            'card': '0 2px 10px rgba(15, 41, 66, 0.04)',
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body {
+      background-color: #F4F6F9;
+      color: #1E293B;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Scrollbar discrète */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #F1F5F9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #CBD5E1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94A3B8;
+    }
+
+    /* Effet bordure crantée ticket thermique */
+    .ticket-edge {
+      background-image: radial-gradient(circle at 10px 0, transparent 6px, #ffffff 7px);
+      background-size: 20px 14px;
+      background-repeat: repeat-x;
+    }
+
+    @keyframes fadeSlideIn {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    .animate-fade-in {
+      animation: fadeSlideIn 0.25s ease-out forwards;
+    }
+
+    @media print {
+      body * {
+        visibility: hidden;
+      }
+      #printable-ticket-area, #printable-ticket-area * {
+        visibility: visible;
+      }
+      #printable-ticket-area {
+        position: fixed;
+        left: 50%;
+        top: 20px;
+        transform: translateX(-50%);
+        width: 340px;
+        box-shadow: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- TOAST NOTIFICATION CONTAINER -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2.5 max-w-md w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- =====================================================================
+       BARRE SUPÉRIEURE INSTITUTIONNELLE (HEADER)
+  ====================================================================== -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+    <!-- Liseré supérieur tricolore scientifique CST -->
+    <div class="h-1.5 w-full bg-gradient-to-r from-cst-navy via-cst-red to-cst-navy"></div>
+
+    <div class="max-w-[1600px] mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-4">
+      <!-- Identité CST (Logo SVG losange rouge/blanc + Titre bilingue) -->
+      <div class="flex items-center gap-3.5">
+        <div class="w-12 h-12 flex items-center justify-center shrink-0">
+          <!-- Logo géométrique officiel stylisé en losange de la Cité des Sciences à Tunis -->
+          <svg viewBox="0 0 100 100" class="w-12 h-12 drop-shadow-sm" aria-label="Logo Cité des Sciences à Tunis">
+            <!-- Losange rouge externe -->
+            <polygon points="50,4 96,50 50,96 4,50" fill="#C8102E" />
+            <!-- Losange blanc interne -->
+            <polygon points="50,16 84,50 50,84 16,50" fill="#FFFFFF" />
+            <!-- Découpe géométrique supérieure droite rouge -->
+            <polygon points="50,16 84,50 50,50" fill="#C8102E" />
+            <!-- Cercle central inversé -->
+            <circle cx="50" cy="50" r="15" fill="#C8102E" />
+            <path d="M50,35 A15,15 0 0,1 65,50 L50,50 Z" fill="#FFFFFF" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-base sm:text-lg font-extrabold text-cst-navy tracking-tight leading-none">
+              CST Billetterie &amp; Caisses
+            </h1>
+            <span class="hidden md:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-cst-redLight text-cst-red border border-cst-red/20">
+              CCTP v2026
+            </span>
+          </div>
+          <div class="flex items-center gap-2 mt-1">
+            <p class="text-xs font-medium text-slate-500">La Cité des Sciences à Tunis</p>
+            <span class="text-slate-300">•</span>
+            <p class="text-xs font-bold text-cst-red font-arabic" dir="rtl">مدينة العلوم بتونس</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sélecteurs Actifs : Pôle & Profil Acteur -->
+      <div class="flex flex-wrap items-center gap-3">
+        <!-- Sélecteur de Pôle (Site) -->
+        <div class="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200">
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 px-2.5 hidden sm:inline">
+            <i class="fa-solid fa-location-dot text-cst-red mr-1"></i>Pôle :
+          </span>
+          <div class="flex gap-1" id="site-selector-group">
+            <button onclick="switchSite('TUNIS')" data-site="TUNIS" class="site-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all">
+              Pôle 1 • Tunis
+            </button>
+            <button onclick="switchSite('TATAOUINE')" data-site="TATAOUINE" class="site-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all">
+              Pôle 2 • Tataouine
+            </button>
+            <button onclick="switchSite('KASSERINE')" data-site="KASSERINE" class="site-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all">
+              Pôle 3 • Kasserine
+            </button>
+          </div>
+        </div>
+
+        <!-- Sélecteur de Profil / Rôle (Article 2.2) -->
+        <div class="relative">
+          <label for="role-select" class="sr-only">Profil utilisateur</label>
+          <div class="flex items-center bg-cst-navy text-white rounded-xl px-3 py-1.5 shadow-sm border border-cst-navyLight">
+            <i id="role-icon" class="fa-solid fa-cash-register text-amber-400 mr-2.5 text-sm"></i>
+            <div class="flex flex-col">
+              <span class="text-[10px] uppercase tracking-wider text-slate-300 leading-none">Profil connecté</span>
+              <select id="role-select" onchange="switchRole(this.value)" class="bg-transparent text-xs sm:text-sm font-bold text-white focus:outline-none cursor-pointer pr-2 pt-0.5">
+                <option value="VENDEUR" class="text-slate-900">1. Vendeur (Guichetier - Caisse #01)</option>
+                <option value="SUPERVISEUR_SITE" class="text-slate-900">2. Superviseur de Site (Pôle actif)</option>
+                <option value="SUPERVISEUR_CENTRAL" class="text-slate-900">3. Superviseur Central (3 Pôles)</option>
+                <option value="ADMIN" class="text-slate-900">4. Administrateur Technique</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Barre d'information contextuelle (Utilisateur, Date, Statut Réseau) -->
+    <div class="bg-slate-50 border-t border-slate-200/80 px-4 sm:px-6 py-1.5 text-xs text-slate-600">
+      <div class="max-w-[1600px] mx-auto flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-4">
+          <span class="flex items-center gap-1.5 font-medium text-cst-navy">
+            <i class="fa-solid fa-user-shield text-cst-red"></i>
+            Opérateur : <strong id="current-operator-name">Sami Ben Ali</strong>
+          </span>
+          <span class="hidden sm:inline text-slate-300">|</span>
+          <span id="current-site-label" class="hidden sm:inline font-medium text-slate-700">
+            Site : Cité des Sciences – Tunis (Siège Central)
+          </span>
+        </div>
+        <div class="flex items-center gap-4">
+          <span class="inline-flex items-center gap-1.5 text-emerald-700 font-medium">
+            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+            Base centralisée synchronisée (HTTPS)
+          </span>
+          <span class="text-slate-400 hidden md:inline" id="live-clock"></span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- =====================================================================
+       CONTENU PRINCIPAL DYNAMIQUE SELON LE RÔLE
+  ====================================================================== -->
+  <main class="flex-1 max-w-[1600px] w-full mx-auto px-4 sm:px-6 py-6">
+
+    <!-- ===================================================================
+         VUE 1 : VENDEUR (POINT DE VENTE & GESTION DE CAISSE)
+    ==================================================================== -->
+    <section id="view-VENDEUR" class="role-view space-y-6 animate-fade-in">
+
+      <!-- Bandeau État de la Caisse (Article 3.10 & 4.6) -->
+      <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-soft border border-slate-200/80 flex flex-wrap items-center justify-between gap-4">
+        <div class="flex flex-wrap items-center gap-4 sm:gap-6">
+          <div class="flex items-center gap-3">
+            <div id="register-status-icon" class="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-lg border border-emerald-200">
+              <i class="fa-solid fa-lock-open"></i>
+            </div>
+            <div>
+              <div class="flex items-center gap-2">
+                <h2 class="font-bold text-cst-navy text-base" id="register-title">Caisse #01 — Tunis</h2>
+                <span id="register-badge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
+                  OUVERTE
+                </span>
+              </div>
+              <p class="text-xs text-slate-500 mt-0.5" id="register-opened-info">Ouverte à 08:30 par Sami Ben Ali</p>
+            </div>
+          </div>
+
+          <div class="h-8 w-px bg-slate-200 hidden md:block"></div>
+
+          <!-- Indicateurs financiers temps réel -->
+          <div class="flex flex-wrap items-center gap-5 sm:gap-8">
+            <div>
+              <span class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400">Fond initial</span>
+              <span class="text-base font-bold text-slate-700" id="register-initial-amount">200,000 TND</span>
+            </div>
+            <div>
+              <span class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400">Encaissé (Session)</span>
+              <span class="text-base font-extrabold text-emerald-600" id="register-sales-amount">0,000 TND</span>
+            </div>
+            <div>
+              <span class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400">Solde théorique</span>
+              <span class="text-base font-extrabold text-cst-navy" id="register-theoretical-amount">200,000 TND</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2.5">
+          <!-- Bouton Supplément Planétarium sur ticket existant (Art. 3.9 & 4.5) -->
+          <button onclick="openSupplementModal()" class="px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border border-indigo-200 transition-all flex items-center gap-2 shadow-sm">
+            <i class="fa-solid fa-globe"></i>
+            <span>+ Supplément Planétarium</span>
+          </button>
+
+          <!-- Bouton Ouverture / Clôture de caisse -->
+          <button onclick="openCashRegisterModal()" id="btn-toggle-register" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-cst-navy text-white hover:bg-cst-navyLight transition-all flex items-center gap-2 shadow-sm">
+            <i class="fa-solid fa-calculator"></i>
+            <span>Clôturer la Caisse</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Bannière d'information Règle Métier Planétarium (Article 4.5) -->
+      <div class="bg-gradient-to-r from-cst-navy to-cst-navyLight text-white rounded-2xl p-4 shadow-card flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+        <div class="flex items-start sm:items-center gap-3">
+          <div class="w-9 h-9 rounded-xl bg-white/10 flex items-center justify-center text-amber-300 shrink-0 mt-0.5 sm:mt-0">
+            <i class="fa-solid fa-shield-halved"></i>
+          </div>
+          <div>
+            <p class="text-xs sm:text-sm font-bold flex items-center gap-2">
+              Contrôle Métier Automatique Actif (Article 4.5 du CCTP — Règle Planétarium)
+            </p>
+            <p class="text-xs text-slate-200 mt-0.5">
+              Le ticket <strong>Planétarium</strong> est strictement subordonné à l'achat simultané ou préalable d'un billet <strong>Espaces Scientifiques</strong> valide. Toute vente isolée est bloquée par le système.
+            </p>
+          </div>
+        </div>
+        <span class="text-[11px] font-semibold bg-white/15 px-3 py-1 rounded-full shrink-0 border border-white/20">
+          Capacités temps réel
+        </span>
+      </div>
+
+      <!-- Grille Principale Point de Vente : Catalogue (Gauche) + Panier (Droite) -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+        <!-- COLONNE GAUCHE : CATALOGUE DES PRESTATIONS & TICKETS (8 cols) -->
+        <div class="lg:col-span-8 space-y-5">
+          <!-- Filtres Familles & Catégories -->
+          <div class="bg-white rounded-2xl p-4 shadow-card border border-slate-200/80 space-y-3">
+            <!-- Familles (Article 3.2) -->
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-xs font-bold uppercase tracking-wider text-slate-400 mr-1">Famille :</span>
+              <div id="family-filters" class="flex flex-wrap gap-1.5"></div>
+            </div>
+            <!-- Catégories (Article 3.3) -->
+            <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100">
+              <span class="text-xs font-bold uppercase tracking-wider text-slate-400 mr-1">Catégorie :</span>
+              <div id="category-filters" class="flex flex-wrap gap-1.5"></div>
+            </div>
+          </div>
+
+          <!-- Grille des Tickets disponibles -->
+          <div id="tickets-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <!-- Généré dynamiquement par JS -->
+          </div>
+        </div>
+
+        <!-- COLONNE DROITE : PANIER & ENCAISSEMENT (4 cols) -->
+        <div class="lg:col-span-4 bg-white rounded-2xl shadow-soft border border-slate-200/90 overflow-hidden sticky top-28">
+          <div class="bg-cst-navy text-white px-5 py-4 flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+              <i class="fa-solid fa-ticket text-cst-red bg-white p-1.5 rounded-lg text-xs"></i>
+              <h3 class="font-bold text-sm sm:text-base">Panier en cours</h3>
+            </div>
+            <button onclick="clearCart()" class="text-xs text-slate-300 hover:text-white underline transition">
+              Vider
+            </button>
+          </div>
+
+          <!-- Zone d'alerte Règle Métier Planétarium dans le panier -->
+          <div id="planetarium-rule-alert" class="hidden bg-red-50 border-b border-red-200 p-3.5 text-xs text-red-800 flex items-start gap-2.5">
+            <i class="fa-solid fa-triangle-exclamation text-cst-red text-base mt-0.5 shrink-0"></i>
+            <div>
+              <p class="font-bold text-cst-red">Règle CST Art. 4.5 — Vente bloquée</p>
+              <p class="mt-0.5 leading-relaxed">
+                Le ticket Planétarium ne peut pas être vendu seul. Veuillez d'abord sélectionner un ticket <strong>Espaces scientifiques</strong> ou utiliser le bouton <em>"+ Supplément Planétarium"</em> pour un billet existant.
+              </p>
+            </div>
+          </div>
+
+          <!-- Liste des lignes de vente (Article 3.8) -->
+          <div id="cart-items-container" class="p-4 max-h-[340px] overflow-y-auto divide-y divide-slate-100">
+            <!-- Contenu dynamique -->
+          </div>
+
+          <!-- Résumé & Mode de paiement -->
+          <div class="p-5 bg-slate-50 border-t border-slate-200 space-y-4">
+            <div class="space-y-1.5">
+              <div class="flex justify-between text-xs text-slate-500">
+                <span>Nombre de tickets</span>
+                <span id="cart-total-qty" class="font-semibold text-slate-700">0</span>
+              </div>
+              <div class="flex justify-between text-lg font-extrabold text-cst-navy pt-1 border-t border-slate-200/80">
+                <span>Total à encaisser</span>
+                <span id="cart-total-amount" class="text-cst-red">0,000 TND</span>
+              </div>
+            </div>
+
+            <!-- Choix du mode de paiement (Article 3.11) -->
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
+                Mode de paiement
+              </label>
+              <div class="grid grid-cols-2 gap-2" id="payment-methods-grid">
+                <button type="button" onclick="selectPaymentMethod('Espèces')" data-pm="Espèces" class="pm-btn py-2 px-3 rounded-xl border text-xs font-semibold flex items-center gap-2 transition-all">
+                  <i class="fa-solid fa-money-bill-wave text-emerald-600"></i> Espèces
+                </button>
+                <button type="button" onclick="selectPaymentMethod('Carte Bancaire / TPE')" data-pm="Carte Bancaire / TPE" class="pm-btn py-2 px-3 rounded-xl border text-xs font-semibold flex items-center gap-2 transition-all">
+                  <i class="fa-solid fa-credit-card text-blue-600"></i> Carte / TPE
+                </button>
+                <button type="button" onclick="selectPaymentMethod('Chèque')" data-pm="Chèque" class="pm-btn py-2 px-3 rounded-xl border text-xs font-semibold flex items-center gap-2 transition-all">
+                  <i class="fa-solid fa-money-check text-indigo-600"></i> Chèque
+                </button>
+                <button type="button" onclick="selectPaymentMethod('Bon administratif')" data-pm="Bon administratif" class="pm-btn py-2 px-3 rounded-xl border text-xs font-semibold flex items-center gap-2 transition-all">
+                  <i class="fa-solid fa-file-signature text-amber-600"></i> Bon admin.
+                </button>
+              </div>
+            </div>
+
+            <!-- Bouton Validation & Édition -->
+            <button id="btn-validate-sale" onclick="validateSale()" class="w-full py-3.5 px-4 rounded-xl bg-cst-red hover:bg-cst-redDark disabled:bg-slate-300 disabled:cursor-not-allowed text-white font-bold text-sm shadow-md transition-all flex items-center justify-center gap-2">
+              <i class="fa-solid fa-print"></i>
+              <span>Valider &amp; Éditer le Ticket</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Historique des ventes de la session (Article 4.7 & 4.8) -->
+      <div class="bg-white rounded-2xl shadow-soft border border-slate-200/80 overflow-hidden">
+        <div class="p-5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h3 class="font-bold text-cst-navy text-base flex items-center gap-2">
+              <i class="fa-solid fa-clock-rotate-left text-cst-red"></i>
+              Transactions récentes du pôle (<span id="sales-history-site-name">Tunis</span>)
+            </h3>
+            <p class="text-xs text-slate-500 mt-0.5">
+              Traçabilité intégrale : aucune suppression physique autorisée (annulation motivée uniquement).
+            </p>
+          </div>
+          <div class="relative w-full sm:w-72">
+            <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+            <input type="text" id="vendor-search-input" oninput="renderVendorSalesHistory()" placeholder="Rechercher N° ticket, prestation..." class="w-full pl-9 pr-4 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:border-cst-navy" />
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50 text-[11px] font-bold uppercase tracking-wider text-slate-500 border-b border-slate-200">
+                <th class="py-3 px-4">N° Transaction</th>
+                <th class="py-3 px-4">Heure</th>
+                <th class="py-3 px-4">Prestations</th>
+                <th class="py-3 px-4">Paiement</th>
+                <th class="py-3 px-4 text-right">Montant (TND)</th>
+                <th class="py-3 px-4 text-center">Statut</th>
+                <th class="py-3 px-4 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="vendor-sales-tbody" class="divide-y divide-slate-100 text-xs">
+              <!-- Rempli par JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         VUE 2 : SUPERVISEUR DE SITE (CONTRÔLE DU PÔLE ACTIF - ART. 2.2.2)
+    ==================================================================== -->
+    <section id="view-SUPERVISEUR_SITE" class="role-view hidden space-y-6 animate-fade-in">
+      <div class="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-wider text-cst-red">Supervision locale</span>
+          <h2 class="text-xl sm:text-2xl font-extrabold text-cst-navy" id="sup-site-heading">
+            Tableau de Bord — Pôle 1 : Cité des Sciences Tunis
+          </h2>
+        </div>
+        <div class="flex flex-wrap gap-2.5">
+          <button onclick="simulateExport('PDF', 'État de vente du pôle')" class="px-4 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-xs font-bold text-cst-navy shadow-sm flex items-center gap-2">
+            <i class="fa-solid fa-file-pdf text-cst-red"></i> Exporter État PDF
+          </button>
+          <button onclick="simulateExport('CSV', 'Journal des encaissements')" class="px-4 py-2 rounded-xl bg-cst-navy hover:bg-cst-navyLight text-xs font-bold text-white shadow-sm flex items-center gap-2">
+            <i class="fa-solid fa-file-excel text-emerald-400"></i> Exporter Tableur CSV
+          </button>
+        </div>
+      </div>
+
+      <!-- KPIs du Pôle -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" id="sup-site-kpis">
+        <!-- Généré par JS -->
+      </div>
+
+      <!-- Suivi des Caisses & Capacités du Pôle -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- État des Caisses du site -->
+        <div class="bg-white rounded-2xl p-5 shadow-soft border border-slate-200/80 space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="font-bold text-cst-navy text-base flex items-center gap-2">
+              <i class="fa-solid fa-cash-register text-cst-red"></i>
+              Contrôle des Caisses &amp; Vendeurs du Site
+            </h3>
+            <span class="text-xs text-slate-400">Temps réel</span>
+          </div>
+          <div id="sup-site-registers" class="space-y-3"></div>
+        </div>
+
+        <!-- Taux d'occupation des capacités (Planétarium & Espaces) -->
+        <div class="bg-white rounded-2xl p-5 shadow-soft border border-slate-200/80 space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="font-bold text-cst-navy text-base flex items-center gap-2">
+              <i class="fa-solid fa-gauge-high text-cst-red"></i>
+              Taux d'occupation des Capacités &amp; Créneaux
+            </h3>
+            <span class="text-xs text-slate-400">Art. 4.3</span>
+          </div>
+          <div id="sup-site-capacities" class="space-y-3.5"></div>
+        </div>
+      </div>
+
+      <!-- Journal des Annulations & Corrections du site (Article 4.7) -->
+      <div class="bg-white rounded-2xl shadow-soft border border-slate-200/80 overflow-hidden">
+        <div class="p-5 border-b border-slate-100 flex items-center justify-between">
+          <div>
+            <h3 class="font-bold text-cst-navy text-base flex items-center gap-2">
+              <i class="fa-solid fa-ban text-cst-red"></i>
+              Registre des Annulations &amp; Corrections (Contrôle Superviseur)
+            </h3>
+            <p class="text-xs text-slate-500">Toutes les opérations annulées avec conservation de la transaction d'origine et motif.</p>
+          </div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50 text-[11px] font-bold uppercase tracking-wider text-slate-500 border-b border-slate-200">
+                <th class="py-3 px-4">N° Transaction</th>
+                <th class="py-3 px-4">Vendeur / Caisse</th>
+                <th class="py-3 px-4">Montant annulé</th>
+                <th class="py-3 px-4">Motif enregistré</th>
+                <th class="py-3 px-4">Horodatage</th>
+              </tr>
+            </thead>
+            <tbody id="sup-site-cancellations-tbody" class="divide-y divide-slate-100 text-xs"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         VUE 3 : SUPERVISEUR CENTRAL (VISION CONSOLIDÉE 3 PÔLES - ART. 2.2.3)
+    ==================================================================== -->
+    <section id="view-SUPERVISEUR_CENTRAL" class="role-view hidden space-y-6 animate-fade-in">
+      <div class="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-wider text-cst-red">Pilotage National CST</span>
+          <h2 class="text-xl sm:text-2xl font-extrabold text-cst-navy">
+            Supervision Centrale Consolidée — Tunis • Tataouine • Kasserine
+          </h2>
+        </div>
+        <div class="flex gap-2.5">
+          <button onclick="simulateExport('PDF', 'Rapport Consolidé des 3 Pôles CST')" class="px-4 py-2 rounded-xl bg-cst-red hover:bg-cst-redDark text-xs font-bold text-white shadow-sm flex items-center gap-2">
+            <i class="fa-solid fa-file-export"></i> État Consolidé PDF
+          </button>
+        </div>
+      </div>
+
+      <!-- KPIs Consolidés Nationaux -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" id="central-kpis"></div>
+
+      <!-- Comparatif des 3 Pôles (Cartes dédiées) -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-5" id="central-poles-cards"></div>
+
+      <!-- Graphiques analytiques CSS/SVG -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Répartition du CA par Pôle -->
+        <div class="lg:col-span-6 bg-white rounded-2xl p-5 shadow-soft border border-slate-200/80 space-y-4">
+          <h3 class="font-bold text-cst-navy text-base flex items-center gap-2">
+            <i class="fa-solid fa-chart-column text-cst-red"></i>
+            Répartition du Chiffre d'Affaires par Pôle (TND)
+          </h3>
+          <div id="central-chart-poles" class="space-y-4 pt-2"></div>
+        </div>
+
+        <!-- Répartition des ventes par Famille / Catégorie -->
+        <div class="lg:col-span-6 bg-white rounded-2xl p-5 shadow-soft border border-slate-200/80 space-y-4">
+          <h3 class="font-bold text-cst-navy text-base flex items-center gap-2">
+            <i class="fa-solid fa-chart-pie text-cst-red"></i>
+            Ventes Consolidées par Catégorie de Prestation
+          </h3>
+          <div id="central-chart-categories" class="space-y-3.5 pt-2"></div>
+        </div>
+      </div>
+
+      <!-- Recherche Multi-critères Consolidée (Article 4.8) -->
+      <div class="bg-white rounded-2xl shadow-soft border border-slate-200/80 overflow-hidden">
+        <div class="p-5 border-b border-slate-100 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="font-bold text-cst-navy text-base flex items-center gap-2">
+              <i class="fa-solid fa-database text-cst-red"></i>
+              Explorateur Consolidé des Transactions (Base Centrale)
+            </h3>
+            <span class="text-xs font-semibold text-slate-500" id="central-tx-count">0 transactions</span>
+          </div>
+
+          <!-- Barre de filtres multi-critères -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <select id="central-filter-site" onchange="renderCentralTransactions()" class="px-3 py-2 rounded-xl border border-slate-200 text-xs font-medium bg-slate-50 focus:outline-none focus:border-cst-navy">
+              <option value="ALL">Tous les Pôles (Tunis, Tataouine, Kasserine)</option>
+              <option value="TUNIS">Pôle 1 : Cité des Sciences Tunis</option>
+              <option value="TATAOUINE">Pôle 2 : Antenne de Tataouine</option>
+              <option value="KASSERINE">Pôle 3 : Antenne de Kasserine</option>
+            </select>
+
+            <select id="central-filter-payment" onchange="renderCentralTransactions()" class="px-3 py-2 rounded-xl border border-slate-200 text-xs font-medium bg-slate-50 focus:outline-none focus:border-cst-navy">
+              <option value="ALL">Tous les modes de paiement</option>
+              <option value="Espèces">Espèces</option>
+              <option value="Carte Bancaire / TPE">Carte Bancaire / TPE</option>
+              <option value="Chèque">Chèque</option>
+              <option value="Bon administratif">Bon administratif</option>
+            </select>
+
+            <select id="central-filter-status" onchange="renderCentralTransactions()" class="px-3 py-2 rounded-xl border border-slate-200 text-xs font-medium bg-slate-50 focus:outline-none focus:border-cst-navy">
+              <option value="ALL">Tous les statuts</option>
+              <option value="VALIDEE">Validée</option>
+              <option value="ANNULEE">Annulée</option>
+            </select>
+
+            <input type="text" id="central-filter-query" oninput="renderCentralTransactions()" placeholder="N° Ticket, Vendeur, Prestation..." class="px-3 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:border-cst-navy" />
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50 text-[11px] font-bold uppercase tracking-wider text-slate-500 border-b border-slate-200">
+                <th class="py-3 px-4">N° Unique</th>
+                <th class="py-3 px-4">Pôle / Site</th>
+                <th class="py-3 px-4">Caisse &amp; Vendeur</th>
+                <th class="py-3 px-4">Détail Prestations</th>
+                <th class="py-3 px-4">Mode Paiement</th>
+                <th class="py-3 px-4 text-right">Montant (TND)</th>
+                <th class="py-3 px-4 text-center">Statut</th>
+              </tr>
+            </thead>
+            <tbody id="central-tx-tbody" class="divide-y divide-slate-100 text-xs"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         VUE 4 : ADMINISTRATEUR TECHNIQUE (RÉFÉRENTIEL, DROITS & AUDIT)
+    ==================================================================== -->
+    <section id="view-ADMIN" class="role-view hidden space-y-6 animate-fade-in">
+      <div class="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-wider text-cst-red">Administration &amp; Paramétrage</span>
+          <h2 class="text-xl sm:text-2xl font-extrabold text-cst-navy">
+            Référentiel des Tickets, Habilitations RBAC &amp; Journal d'Audit
+          </h2>
+        </div>
+        <button onclick="openNewTicketModal()" class="px-4 py-2.5 rounded-xl bg-cst-red hover:bg-cst-redDark text-xs sm:text-sm font-bold text-white shadow-sm flex items-center gap-2">
+          <i class="fa-solid fa-plus"></i> Nouvelle Prestation / Ticket
+        </button>
+      </div>
+
+      <!-- Gestion du Référentiel des Prestations (Article 4.1) -->
+      <div class="bg-white rounded-2xl shadow-soft border border-slate-200/80 overflow-hidden">
+        <div class="p-5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="font-bold text-cst-navy text-base flex items-center gap-2">
+              <i class="fa-solid fa-sliders text-cst-red"></i>
+              Paramétrage du Référentiel des Tickets &amp; Capacités (Art. 4.1)
+            </h3>
+            <p class="text-xs text-slate-500 mt-0.5">
+              Toute modification de tarif, de capacité ou d'activation est immédiatement répercutée sur les caisses des pôles et consignée dans le journal d'audit.
+            </p>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50 text-[11px] font-bold uppercase tracking-wider text-slate-500 border-b border-slate-200">
+                <th class="py-3 px-4">Code</th>
+                <th class="py-3 px-4">Désignation</th>
+                <th class="py-3 px-4">Famille / Catégorie</th>
+                <th class="py-3 px-4">Créneau</th>
+                <th class="py-3 px-4">Tarif (TND)</th>
+                <th class="py-3 px-4">Capacité Max</th>
+                <th class="py-3 px-4">Règle Métier</th>
+                <th class="py-3 px-4 text-center">Statut</th>
+                <th class="py-3 px-4 text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody id="admin-catalog-tbody" class="divide-y divide-slate-100 text-xs"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Grille : Matrice des Rôles (Art. 4.11) & Journal d'Audit (Art. 4.12) -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Matrice RBAC -->
+        <div class="lg:col-span-5 bg-white rounded-2xl p-5 shadow-soft border border-slate-200/80 space-y-4">
+          <h3 class="font-bold text-cst-navy text-base flex items-center gap-2">
+            <i class="fa-solid fa-user-lock text-cst-red"></i>
+            Matrice des Rôles &amp; Permissions (Art. 4.11)
+          </h3>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="bg-slate-50 text-[10px] font-bold uppercase text-slate-500 border-b">
+                  <th class="py-2.5 px-2">Fonctionnalité</th>
+                  <th class="py-2.5 px-2 text-center">Vendeur</th>
+                  <th class="py-2.5 px-2 text-center">Sup. Site</th>
+                  <th class="py-2.5 px-2 text-center">Sup. Cent.</th>
+                  <th class="py-2.5 px-2 text-center">Admin</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                <tr>
+                  <td class="py-2.5 px-2 font-medium">Vente &amp; Encaissement</td>
+                  <td class="py-2.5 px-2 text-center text-emerald-600"><i class="fa-solid fa-check"></i></td>
+                  <td class="py-2.5 px-2 text-center text-slate-400">Lecture</td>
+                  <td class="py-2.5 px-2 text-center text-slate-400">Lecture</td>
+                  <td class="py-2.5 px-2 text-center text-slate-300">—</td>
+                </tr>
+                <tr>
+                  <td class="py-2.5 px-2 font-medium">Ouverture / Clôture Caisse</td>
+                  <td class="py-2.5 px-2 text-center text-emerald-600"><i class="fa-solid fa-check"></i></td>
+                  <td class="py-2.5 px-2 text-center text-emerald-600">Contrôle</td>
+                  <td class="py-2.5 px-2 text-center text-slate-400">Lecture</td>
+                  <td class="py-2.5 px-2 text-center text-slate-300">—</td>
+                </tr>
+                <tr>
+                  <td class="py-2.5 px-2 font-medium">Annulation motivée</td>
+                  <td class="py-2.5 px-2 text-center text-amber-600">Session</td>
+                  <td class="py-2.5 px-2 text-center text-emerald-600"><i class="fa-solid fa-check"></i></td>
+                  <td class="py-2.5 px-2 text-center text-slate-400">Audit</td>
+                  <td class="py-2.5 px-2 text-center text-slate-300">—</td>
+                </tr>
+                <tr>
+                  <td class="py-2.5 px-2 font-medium">États consolidés 3 Pôles</td>
+                  <td class="py-2.5 px-2 text-center text-slate-300">—</td>
+                  <td class="py-2.5 px-2 text-center text-slate-400">Site seul</td>
+                  <td class="py-2.5 px-2 text-center text-emerald-600"><i class="fa-solid fa-check"></i></td>
+                  <td class="py-2.5 px-2 text-center text-slate-400">Lecture</td>
+                </tr>
+                <tr>
+                  <td class="py-2.5 px-2 font-medium">Tarifs, Capacités &amp; Rôles</td>
+                  <td class="py-2.5 px-2 text-center text-cst-red"><i class="fa-solid fa-xmark"></i></td>
+                  <td class="py-2.5 px-2 text-center text-cst-red"><i class="fa-solid fa-xmark"></i></td>
+                  <td class="py-2.5 px-2 text-center text-amber-600">Partiel</td>
+                  <td class="py-2.5 px-2 text-center text-emerald-600"><i class="fa-solid fa-check"></i></td>
+                </tr>
+                <tr>
+                  <td class="py-2.5 px-2 font-medium">Journaux techniques &amp; Audit</td>
+                  <td class="py-2.5 px-2 text-center text-cst-red"><i class="fa-solid fa-xmark"></i></td>
+                  <td class="py-2.5 px-2 text-center text-cst-red"><i class="fa-solid fa-xmark"></i></td>
+                  <td class="py-2.5 px-2 text-center text-slate-400">Lecture</td>
+                  <td class="py-2.5 px-2 text-center text-emerald-600"><i class="fa-solid fa-check"></i></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Journal d'Audit & Traçabilité (Article 4.12) -->
+        <div class="lg:col-span-7 bg-white rounded-2xl p-5 shadow-soft border border-slate-200/80 space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="font-bold text-cst-navy text-base flex items-center gap-2">
+              <i class="fa-solid fa-shield-cat text-cst-red"></i>
+              Journal d'Audit &amp; Traçabilité Temps Réel (Art. 4.12)
+            </h3>
+            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600" id="audit-count-badge">
+              0 événements
+            </span>
+          </div>
+          <div id="audit-log-container" class="max-h-[340px] overflow-y-auto space-y-2.5 pr-1">
+            <!-- Rempli dynamiquement par JS -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- =====================================================================
+       FOOTER INSTITUTIONNEL
+  ====================================================================== -->
+  <footer class="bg-white border-t border-slate-200 py-4 px-4 sm:px-6 text-xs text-slate-500 mt-auto">
+    <div class="max-w-[1600px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
+      <div class="flex items-center gap-2">
+        <span class="w-2.5 h-2.5 rotate-45 bg-cst-red inline-block"></span>
+        <span><strong>La Cité des Sciences à Tunis (CST)</strong> — Système Centralisé de Billetterie et de Gestion des Caisses (Tunis • Tataouine • Kasserine)</span>
+      </div>
+      <div>
+        Conforme au Cahier des Clauses Techniques Particulières (CCTP — Octobre 2026)
+      </div>
+    </div>
+  </footer>
+
+  <!-- =====================================================================
+       MODALE 1 : SUPPLÉMENT PLANÉTARIUM SUR TICKET EXISTANT (ART. 3.9 & 4.5)
+  ====================================================================== -->
+  <div id="modal-supplement" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-40 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden animate-fade-in">
+      <div class="bg-cst-navy text-white px-5 py-4 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <i class="fa-solid fa-globe text-amber-400"></i>
+          <h3 class="font-bold text-base">Ajout Supplément Planétarium (Art. 3.9 &amp; 4.5)</h3>
+        </div>
+        <button onclick="closeModal('modal-supplement')" class="text-slate-300 hover:text-white">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-4 text-xs sm:text-sm">
+        <p class="text-slate-600 leading-relaxed">
+          Conformément à l'<strong>Article 4.5</strong>, un visiteur déjà muni d'un ticket <em>Espaces scientifiques</em> valide peut acquérir un <strong>Supplément Planétarium</strong> sous réserve de disponibilité du créneau.
+        </p>
+
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+            Numéro du ticket Espaces scientifiques de référence
+          </label>
+          <div class="flex gap-2">
+            <input type="text" id="supp-ticket-ref" placeholder="Ex: CST-TUN-2026-1001" class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-300 font-mono text-xs sm:text-sm focus:outline-none focus:border-cst-navy uppercase" />
+            <button onclick="verifyReferenceTicket()" class="px-4 py-2.5 rounded-xl bg-cst-navy text-white font-semibold text-xs hover:bg-cst-navyLight transition">
+              Vérifier
+            </button>
+          </div>
+        </div>
+
+        <!-- Exemples cliquables pour démonstration immédiate -->
+        <div class="bg-slate-50 p-3 rounded-xl border border-slate-200 space-y-2">
+          <span class="block text-[11px] font-bold uppercase tracking-wider text-slate-500">
+            Exemples de test rapide (cliquez pour remplir) :
+          </span>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="fillRefExample('CST-TUN-2026-1001')" class="px-2.5 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-semibold hover:bg-emerald-100 transition">
+              <i class="fa-solid fa-circle-check mr-1"></i> CST-TUN-2026-1001 (Valide aujourd'hui)
+            </button>
+            <button type="button" onclick="fillRefExample('CST-TUN-2026-0899')" class="px-2.5 py-1.5 rounded-lg bg-red-50 text-red-700 border border-red-200 text-xs font-semibold hover:bg-red-100 transition">
+              <i class="fa-solid fa-circle-xmark mr-1"></i> CST-TUN-2026-0899 (Expiré hier)
+            </button>
+          </div>
+        </div>
+
+        <!-- Résultat de la vérification -->
+        <div id="supp-verification-result" class="hidden rounded-xl p-3.5 text-xs"></div>
+
+        <!-- Sélection du créneau Planétarium si ticket valide -->
+        <div id="supp-slot-selection" class="hidden space-y-3 pt-2 border-t border-slate-100">
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+              Choisir le créneau Planétarium disponible
+            </label>
+            <select id="supp-planetarium-ticket-id" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs sm:text-sm font-medium focus:outline-none focus:border-cst-navy"></select>
+          </div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button onclick="closeModal('modal-supplement')" class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50">
+              Annuler
+            </button>
+            <button onclick="confirmAddSupplement()" class="px-4 py-2 rounded-xl bg-cst-red text-white text-xs font-bold hover:bg-cst-redDark shadow-sm">
+              Ajouter le Supplément au panier
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MODALE 2 : OUVERTURE / CLÔTURE DE CAISSE (ART. 3.10 & 4.6)
+  ====================================================================== -->
+  <div id="modal-register" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-40 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden animate-fade-in">
+      <div class="bg-cst-navy text-white px-5 py-4 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <i class="fa-solid fa-cash-register text-amber-400"></i>
+          <h3 class="font-bold text-base" id="modal-register-title">Clôture de Caisse #01</h3>
+        </div>
+        <button onclick="closeModal('modal-register')" class="text-slate-300 hover:text-white">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+
+      <div id="modal-register-body" class="p-5 space-y-4 text-xs sm:text-sm">
+        <!-- Contenu généré dynamiquement selon état Ouverte/Fermée -->
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MODALE 3 : APERÇU & IMPRESSION DU TICKET OFFICIEL CST
+  ====================================================================== -->
+  <div id="modal-ticket" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-slate-100 rounded-2xl max-w-md w-full shadow-2xl border border-slate-300 overflow-hidden animate-fade-in flex flex-col max-h-[92vh]">
+      <div class="bg-cst-navy text-white px-5 py-3.5 flex items-center justify-between shrink-0">
+        <span class="font-bold text-sm flex items-center gap-2">
+          <i class="fa-solid fa-receipt text-emerald-400"></i> Édition du Ticket Officiel CST
+        </span>
+        <button onclick="closeModal('modal-ticket')" class="text-slate-300 hover:text-white">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+
+      <!-- Zone Ticket Thermique / Numérique -->
+      <div class="p-5 overflow-y-auto flex-1 flex justify-center">
+        <div id="printable-ticket-area" class="bg-white w-full max-w-[340px] shadow-lg rounded-t-xl border border-slate-200 overflow-hidden text-slate-800">
+          <!-- En-tête CST -->
+          <div class="p-5 text-center border-b-2 border-dashed border-slate-200 space-y-2">
+            <div class="flex justify-center">
+              <svg viewBox="0 0 100 100" class="w-12 h-12">
+                <polygon points="50,4 96,50 50,96 4,50" fill="#C8102E" />
+                <polygon points="50,16 84,50 50,84 16,50" fill="#FFFFFF" />
+                <polygon points="50,16 84,50 50,50" fill="#C8102E" />
+                <circle cx="50" cy="50" r="15" fill="#C8102E" />
+                <path d="M50,35 A15,15 0 0,1 65,50 L50,50 Z" fill="#FFFFFF" />
+              </svg>
+            </div>
+            <div>
+              <p class="font-extrabold text-sm text-cst-navy uppercase tracking-wide">La Cité des Sciences à Tunis</p>
+              <p class="font-bold text-xs text-cst-red font-arabic">مدينة العلوم بتونس</p>
+            </div>
+            <div class="inline-block px-3 py-0.5 rounded-full bg-slate-100 text-[11px] font-bold text-cst-navy" id="tk-pole-name">
+              Pôle 1 : Cité des Sciences – Tunis
+            </div>
+          </div>
+
+          <!-- Métadonnées Transaction -->
+          <div class="px-5 py-3 bg-slate-50/70 border-b border-dashed border-slate-200 text-[11px] space-y-1 font-mono">
+            <div class="flex justify-between">
+              <span class="text-slate-500">N° TICKET :</span>
+              <span class="font-bold text-cst-navy" id="tk-number">CST-TUN-2026-1005</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-slate-500">DATE / HEURE :</span>
+              <span id="tk-datetime">01/12/2026 09:05</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-slate-500">CAISSE / AGENT :</span>
+              <span id="tk-agent">Caisse #01 • S. Ben Ali</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-slate-500">PAIEMENT :</span>
+              <span class="font-semibold" id="tk-payment">Espèces</span>
+            </div>
+          </div>
+
+          <!-- Lignes de prestations -->
+          <div class="p-5 space-y-3 border-b-2 border-dashed border-slate-200">
+            <div id="tk-lines" class="space-y-2.5 text-xs"></div>
+
+            <div class="pt-3 border-t border-slate-200 flex justify-between items-baseline">
+              <span class="font-bold text-xs uppercase text-slate-500">Total TTC</span>
+              <span class="font-extrabold text-lg text-cst-red" id="tk-total">0,000 TND</span>
+            </div>
+          </div>
+
+          <!-- QR Code SVG de contrôle d'accès -->
+          <div class="p-5 text-center space-y-2">
+            <div class="flex justify-center" id="tk-qrcode"></div>
+            <p class="text-[10px] font-mono text-slate-400" id="tk-hash">SIG-CST-8F92A41C</p>
+            <p class="text-[10px] text-slate-500 leading-tight">
+              Billet valable uniquement pour la date et le créneau indiqués.<br/>
+              Conservez ce justificatif pour tout contrôle ou supplément.
+            </p>
+          </div>
+
+          <!-- Bordure inférieure crantée -->
+          <div class="h-3 bg-slate-100 ticket-edge"></div>
+        </div>
+      </div>
+
+      <!-- Boutons d'action -->
+      <div class="p-4 bg-white border-t border-slate-200 flex justify-end gap-2.5 shrink-0">
+        <button onclick="closeModal('modal-ticket')" class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50">
+          Fermer
+        </button>
+        <button onclick="window.print()" class="px-4 py-2 rounded-xl bg-cst-navy text-white text-xs font-bold hover:bg-cst-navyLight flex items-center gap-2 shadow-sm">
+          <i class="fa-solid fa-print"></i> Imprimer le Ticket
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MODALE 4 : ANNULATION MOTIVÉE D'UNE TRANSACTION (ART. 4.7)
+  ====================================================================== -->
+  <div id="modal-cancel" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-40 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden animate-fade-in">
+      <div class="bg-cst-red text-white px-5 py-4 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <i class="fa-solid fa-triangle-exclamation"></i>
+          <h3 class="font-bold text-base">Annulation Motivée (Article 4.7)</h3>
+        </div>
+        <button onclick="closeModal('modal-cancel')" class="text-white/80 hover:text-white">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-4 text-xs sm:text-sm">
+        <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs text-amber-900">
+          <strong>Traçabilité stricte :</strong> La transaction <span id="cancel-tx-id" class="font-mono font-bold"></span> sera marquée <em>ANNULÉE</em> sans suppression physique, les capacités seront restituées et l'opération sera enregistrée dans le journal d'audit.
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+            Motif obligatoire de l'annulation
+          </label>
+          <select id="cancel-reason-select" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs sm:text-sm mb-2">
+            <option value="Erreur de saisie du guichetier">Erreur de saisie du guichetier</option>
+            <option value="Changement d'avis du visiteur avant accès">Changement d'avis du visiteur avant accès</option>
+            <option value="Incident technique terminal TPE">Incident technique terminal TPE</option>
+            <option value="Report séance Planétarium">Report séance Planétarium</option>
+          </select>
+          <input type="text" id="cancel-reason-detail" placeholder="Précision complémentaire (optionnel)..." class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs" />
+        </div>
+
+        <div class="flex justify-end gap-2 pt-2">
+          <button onclick="closeModal('modal-cancel')" class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600">
+            Retour
+          </button>
+          <button onclick="confirmCancelTransaction()" class="px-4 py-2 rounded-xl bg-cst-red text-white text-xs font-bold hover:bg-cst-redDark">
+            Confirmer l'annulation
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MODALE 5 : ÉDITION / CRÉATION PRESTATION (ADMIN - ART. 4.1)
+  ====================================================================== -->
+  <div id="modal-admin-ticket" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-40 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden animate-fade-in">
+      <div class="bg-cst-navy text-white px-5 py-4 flex items-center justify-between">
+        <h3 class="font-bold text-base" id="admin-modal-title">Paramétrer la Prestation</h3>
+        <button onclick="closeModal('modal-admin-ticket')" class="text-slate-300 hover:text-white">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+      <form onsubmit="saveAdminTicket(event)" class="p-5 space-y-4 text-xs sm:text-sm">
+        <input type="hidden" id="edit-tk-id" />
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Code Prestation</label>
+            <input type="text" id="edit-tk-code" required class="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono text-xs uppercase" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Tarif (TND)</label>
+            <input type="number" step="0.5" min="0" id="edit-tk-price" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">Désignation</label>
+          <input type="text" id="edit-tk-name" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Famille</label>
+            <select id="edit-tk-family" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs">
+              <option value="Billetterie">Billetterie</option>
+              <option value="Activités scientifiques">Activités scientifiques</option>
+              <option value="Autres prestations">Autres prestations</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Catégorie</label>
+            <select id="edit-tk-category" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs">
+              <option value="Espaces scientifiques">Espaces scientifiques</option>
+              <option value="Planétarium">Planétarium</option>
+              <option value="Pavillon Explora">Pavillon Explora</option>
+              <option value="Expositions temporaires">Expositions temporaires</option>
+              <option value="Ateliers">Ateliers</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Créneau horaire</label>
+            <input type="text" id="edit-tk-slot" placeholder="Ex: 15h00 ou Journée" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Capacité maximale</label>
+            <input type="number" min="1" max="1000" id="edit-tk-cap" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+          </div>
+        </div>
+        <div class="flex items-center gap-2 pt-1">
+          <input type="checkbox" id="edit-tk-requires-esp" class="rounded text-cst-red focus:ring-cst-red" />
+          <label for="edit-tk-requires-esp" class="text-xs font-medium text-slate-700">
+            Subordonné à un billet Espaces scientifiques (Règle Planétarium Art. 4.5)
+          </label>
+        </div>
+        <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+          <button type="button" onclick="closeModal('modal-admin-ticket')" class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600">
+            Annuler
+          </button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-cst-navy text-white text-xs font-bold hover:bg-cst-navyLight">
+            Enregistrer &amp; Appliquer
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       LOGIQUE MÉTIER JAVASCRIPT COMPLÈTE (CCTP CST)
+  ====================================================================== -->
+  <script>
+    // -----------------------------------------------------------------------
+    // 1. ÉTAT GLOBAL DE L'APPLICATION (3 PÔLES, CAISSES, RÉFÉRENTIEL, VENTES)
+    // -----------------------------------------------------------------------
+    const SITES = {
+      TUNIS: {
+        id: 'TUNIS',
+        shortName: 'Tunis',
+        fullName: 'Pôle 1 : Cité des Sciences – Tunis',
+        prefix: 'TUN',
+        operator: 'Sami Ben Ali',
+        supervisor: 'Dr. Leila Mansouri',
+        register: {
+          id: 'CAISSE-TUN-01',
+          name: 'Caisse #01 — Tunis',
+          isOpen: true,
+          openedAt: '08:30',
+          initialFund: 200.000,
+          actualCounted: null,
+          variance: 0
+        }
+      },
+      TATAOUINE: {
+        id: 'TATAOUINE',
+        shortName: 'Tataouine',
+        fullName: 'Pôle 2 : Antenne de Tataouine',
+        prefix: 'TAT',
+        operator: 'Marwen Khelifi',
+        supervisor: 'Hichem Bouazizi',
+        register: {
+          id: 'CAISSE-TAT-01',
+          name: 'Caisse #01 — Tataouine',
+          isOpen: true,
+          openedAt: '08:45',
+          initialFund: 100.000,
+          actualCounted: null,
+          variance: 0
+        }
+      },
+      KASSERINE: {
+        id: 'KASSERINE',
+        shortName: 'Kasserine',
+        fullName: 'Pôle 3 : Antenne de Kasserine',
+        prefix: 'KAS',
+        operator: 'Amira Trabelsi',
+        supervisor: 'Nizar Gharbi',
+        register: {
+          id: 'CAISSE-KAS-01',
+          name: 'Caisse #01 — Kasserine',
+          isOpen: true,
+          openedAt: '08:40',
+          initialFund: 100.000,
+          actualCounted: null,
+          variance: 0
+        }
+      }
+    };
+
+    // Référentiel paramétrable des prestations & tickets (Article 3.2 à 3.6 & 4.1)
+    let CATALOG = [
+      {
+        id: 'TK-ESP-ADU',
+        code: 'ESP-ADU',
+        name: 'Espaces Scientifiques — Tarif Plein',
+        family: 'Billetterie',
+        category: 'Espaces scientifiques',
+        slot: 'Accès Journée',
+        price: 5.000,
+        maxCapacity: { TUNIS: 250, TATAOUINE: 120, KASSERINE: 120 },
+        soldCount: { TUNIS: 84, TATAOUINE: 31, KASSERINE: 26 },
+        isEspacesScientifiques: true,
+        requiresEspacesScientifiques: false,
+        active: true
+      },
+      {
+        id: 'TK-ESP-ENF',
+        code: 'ESP-ENF',
+        name: 'Espaces Scientifiques — Tarif Réduit (Enfant / Étudiant)',
+        family: 'Billetterie',
+        category: 'Espaces scientifiques',
+        slot: 'Accès Journée',
+        price: 3.000,
+        maxCapacity: { TUNIS: 250, TATAOUINE: 120, KASSERINE: 120 },
+        soldCount: { TUNIS: 112, TATAOUINE: 45, KASSERINE: 38 },
+        isEspacesScientifiques: true,
+        requiresEspacesScientifiques: false,
+        active: true
+      },
+      {
+        id: 'TK-PLN-1100',
+        code: 'PLN-11H',
+        name: 'Séance Planétarium — L’Univers & les Étoiles',
+        family: 'Billetterie',
+        category: 'Planétarium',
+        slot: '11h00',
+        price: 4.000,
+        maxCapacity: { TUNIS: 50, TATAOUINE: 35, KASSERINE: 35 },
+        soldCount: { TUNIS: 38, TATAOUINE: 14, KASSERINE: 12 },
+        isEspacesScientifiques: false,
+        requiresEspacesScientifiques: true,
+        active: true
+      },
+      {
+        id: 'TK-PLN-1500',
+        code: 'PLN-15H',
+        name: 'Séance Planétarium — Voyage vers Mars',
+        family: 'Billetterie',
+        category: 'Planétarium',
+        slot: '15h00',
+        price: 4.000,
+        maxCapacity: { TUNIS: 50, TATAOUINE: 35, KASSERINE: 35 },
+        soldCount: { TUNIS: 44, TATAOUINE: 20, KASSERINE: 18 },
+        isEspacesScientifiques: false,
+        requiresEspacesScientifiques: true,
+        active: true
+      },
+      {
+        id: 'TK-PLN-1630',
+        code: 'PLN-16H30',
+        name: 'Séance Planétarium — Les Mystères des Trous Noirs',
+        family: 'Billetterie',
+        category: 'Planétarium',
+        slot: '16h30',
+        price: 4.000,
+        maxCapacity: { TUNIS: 50, TATAOUINE: 35, KASSERINE: 35 },
+        soldCount: { TUNIS: 19, TATAOUINE: 8, KASSERINE: 9 },
+        isEspacesScientifiques: false,
+        requiresEspacesScientifiques: true,
+        active: true
+      },
+      {
+        id: 'TK-EXP-01',
+        code: 'EXP-JRN',
+        name: 'Pavillon Explora — Découvertes Interactives',
+        family: 'Billetterie',
+        category: 'Pavillon Explora',
+        slot: '10h00 - 17h00',
+        price: 3.500,
+        maxCapacity: { TUNIS: 100, TATAOUINE: 50, KASSERINE: 50 },
+        soldCount: { TUNIS: 52, TATAOUINE: 18, KASSERINE: 15 },
+        isEspacesScientifiques: false,
+        requiresEspacesScientifiques: false,
+        active: true
+      },
+      {
+        id: 'TK-EXO-DIN',
+        code: 'EXO-TMP',
+        name: 'Exposition Temporaire — Dinosaures & Climat',
+        family: 'Activités scientifiques',
+        category: 'Expositions temporaires',
+        slot: 'Accès Journée',
+        price: 4.500,
+        maxCapacity: { TUNIS: 80, TATAOUINE: 40, KASSERINE: 40 },
+        soldCount: { TUNIS: 41, TATAOUINE: 19, KASSERINE: 22 },
+        isEspacesScientifiques: false,
+        requiresEspacesScientifiques: false,
+        active: true
+      },
+      {
+        id: 'TK-ATL-ROB',
+        code: 'ATL-ROB',
+        name: 'Atelier Scientifique — Initiation Robotique & IA',
+        family: 'Activités scientifiques',
+        category: 'Ateliers',
+        slot: '14h00',
+        price: 8.000,
+        maxCapacity: { TUNIS: 25, TATAOUINE: 15, KASSERINE: 15 },
+        soldCount: { TUNIS: 21, TATAOUINE: 11, KASSERINE: 10 },
+        isEspacesScientifiques: false,
+        requiresEspacesScientifiques: false,
+        active: true
+      },
+      {
+        id: 'TK-AUT-AUD',
+        code: 'AUT-GDE',
+        name: 'Audio-guide Multimédia (FR / AR / EN)',
+        family: 'Autres prestations',
+        category: 'Espaces scientifiques',
+        slot: 'Journée',
+        price: 2.000,
+        maxCapacity: { TUNIS: 60, TATAOUINE: 20, KASSERINE: 20 },
+        soldCount: { TUNIS: 15, TATAOUINE: 4, KASSERINE: 3 },
+        isEspacesScientifiques: false,
+        requiresEspacesScientifiques: false,
+        active: true
+      }
+    ];
+
+    // Tickets historiques pré-existants pour tester l'ajout de supplément Planétarium (Article 4.5)
+    const REFERENCE_TICKETS_DB = {
+      'CST-TUN-2026-1001': {
+        number: 'CST-TUN-2026-1001',
+        site: 'TUNIS',
+        type: 'Espaces Scientifiques — Tarif Plein',
+        isEspacesScientifiques: true,
+        isValidToday: true,
+        dateLabel: "Aujourd'hui (Valide jusqu'à 18h00)"
+      },
+      'CST-TAT-2026-2001': {
+        number: 'CST-TAT-2026-2001',
+        site: 'TATAOUINE',
+        type: 'Espaces Scientifiques — Tarif Réduit',
+        isEspacesScientifiques: true,
+        isValidToday: true,
+        dateLabel: "Aujourd'hui (Valide jusqu'à 18h00)"
+      },
+      'CST-TUN-2026-0899': {
+        number: 'CST-TUN-2026-0899',
+        site: 'TUNIS',
+        type: 'Espaces Scientifiques — Tarif Plein',
+        isEspacesScientifiques: true,
+        isValidToday: false,
+        dateLabel: 'Expiré (Billet émis hier)'
+      }
+    };
+
+    // Historique initial réaliste des transactions des 3 pôles
+    let TRANSACTIONS = [
+      {
+        id: 'CST-TUN-2026-1001',
+        site: 'TUNIS',
+        register: 'Caisse #01',
+        seller: 'Sami Ben Ali',
+        time: '09:12',
+        paymentMethod: 'Espèces',
+        status: 'VALIDEE',
+        cancelReason: null,
+        total: 18.000,
+        lines: [
+          { ticketId: 'TK-ESP-ADU', name: 'Espaces Scientifiques — Tarif Plein', category: 'Espaces scientifiques', qty: 2, unitPrice: 5.000, isSupplement: false },
+          { ticketId: 'TK-PLN-1500', name: 'Séance Planétarium — Voyage vers Mars (15h00)', category: 'Planétarium', qty: 2, unitPrice: 4.000, isSupplement: false }
+        ]
+      },
+      {
+        id: 'CST-TUN-2026-1002',
+        site: 'TUNIS',
+        register: 'Caisse #01',
+        seller: 'Sami Ben Ali',
+        time: '09:34',
+        paymentMethod: 'Carte Bancaire / TPE',
+        status: 'VALIDEE',
+        cancelReason: null,
+        total: 16.000,
+        lines: [
+          { ticketId: 'TK-ATL-ROB', name: 'Atelier Scientifique — Initiation Robotique & IA', category: 'Ateliers', qty: 2, unitPrice: 8.000, isSupplement: false }
+        ]
+      },
+      {
+        id: 'CST-TUN-2026-1003',
+        site: 'TUNIS',
+        register: 'Caisse #01',
+        seller: 'Sami Ben Ali',
+        time: '09:50',
+        paymentMethod: 'Espèces',
+        status: 'ANNULEE',
+        cancelReason: 'Erreur de saisie du guichetier (Double frappe)',
+        total: 10.000,
+        lines: [
+          { ticketId: 'TK-ESP-ADU', name: 'Espaces Scientifiques — Tarif Plein', category: 'Espaces scientifiques', qty: 2, unitPrice: 5.000, isSupplement: false }
+        ]
+      },
+      {
+        id: 'CST-TAT-2026-2001',
+        site: 'TATAOUINE',
+        register: 'Caisse #01',
+        seller: 'Marwen Khelifi',
+        time: '09:18',
+        paymentMethod: 'Espèces',
+        status: 'VALIDEE',
+        cancelReason: null,
+        total: 14.000,
+        lines: [
+          { ticketId: 'TK-ESP-ENF', name: 'Espaces Scientifiques — Tarif Réduit', category: 'Espaces scientifiques', qty: 2, unitPrice: 3.000, isSupplement: false },
+          { ticketId: 'TK-PLN-1100', name: 'Séance Planétarium — L’Univers & les Étoiles', category: 'Planétarium', qty: 2, unitPrice: 4.000, isSupplement: false }
+        ]
+      },
+      {
+        id: 'CST-KAS-2026-3001',
+        site: 'KASSERINE',
+        register: 'Caisse #01',
+        seller: 'Amira Trabelsi',
+        time: '09:25',
+        paymentMethod: 'Bon administratif',
+        status: 'VALIDEE',
+        cancelReason: null,
+        total: 45.000,
+        lines: [
+          { ticketId: 'TK-ESP-ENF', name: 'Espaces Scientifiques — Tarif Réduit (Groupe scolaire)', category: 'Espaces scientifiques', qty: 15, unitPrice: 3.000, isSupplement: false }
+        ]
+      }
+    ];
+
+    // Journal d'audit temps réel (Article 4.12)
+    let AUDIT_LOGS = [
+      {
+        time: '08:30:12',
+        user: 'Sami Ben Ali (Vendeur)',
+        site: 'TUNIS',
+        action: 'OUVERTURE_CAISSE',
+        detail: 'Ouverture Caisse #01 avec fond initial de 200,000 TND',
+        severity: 'info'
+      },
+      {
+        time: '09:12:44',
+        user: 'Sami Ben Ali (Vendeur)',
+        site: 'TUNIS',
+        action: 'VENTE_VALIDEE',
+        detail: 'Transaction CST-TUN-2026-1001 validée (18,000 TND — Espèces)',
+        severity: 'success'
+      },
+      {
+        time: '09:50:19',
+        user: 'Sami Ben Ali (Vendeur)',
+        site: 'TUNIS',
+        action: 'ANNULATION_MOTIVEE',
+        detail: 'Transaction CST-TUN-2026-1003 annulée — Motif : Erreur de saisie du guichetier',
+        severity: 'warning'
+      }
+    ];
+
+    // État courant de l'interface
+    let currentSite = 'TUNIS';
+    let currentRole = 'VENDEUR';
+    let selectedFamily = 'Toutes';
+    let selectedCategory = 'Toutes';
+    let selectedPaymentMethod = 'Espèces';
+    let cart = []; // { ticketId, qty, isSupplement, refTicketNumber }
+    let txSequence = 1004;
+    let pendingCancelTxId = null;
+    let verifiedRefTicket = null;
+
+    // -----------------------------------------------------------------------
+    // 2. UTILITAIRES FORMATAGE & TOASTS & AUDIT
+    // -----------------------------------------------------------------------
+    function formatTND(amount) {
+      return Number(amount).toFixed(3).replace('.', ',') + ' TND';
+    }
+
+    function getCurrentTimeStr() {
+      const now = new Date();
+      return now.toTimeString().slice(0, 8);
+    }
+
+    function showToast(title, message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const colors = {
+        success: 'bg-white border-l-4 border-emerald-500 text-slate-800',
+        error: 'bg-white border-l-4 border-cst-red text-slate-800',
+        warning: 'bg-white border-l-4 border-amber-500 text-slate-800',
+        info: 'bg-white border-l-4 border-cst-navy text-slate-800'
+      };
+      const icons = {
+        success: '<i class="fa-solid fa-circle-check text-emerald-500 text-lg"></i>',
+        error: '<i class="fa-solid fa-circle-exclamation text-cst-red text-lg"></i>',
+        warning: '<i class="fa-solid fa-triangle-exclamation text-amber-500 text-lg"></i>',
+        info: '<i class="fa-solid fa-circle-info text-cst-navy text-lg"></i>'
+      };
+
+      const toast = document.createElement('div');
+      toast.className = `pointer-events-auto rounded-xl shadow-xl border border-slate-200 p-3.5 flex items-start gap-3 animate-fade-in ${colors[type]}`;
+      toast.innerHTML = `
+        <div class="mt-0.5 shrink-0">${icons[type]}</div>
+        <div class="flex-1 min-w-0">
+          <p class="font-bold text-xs text-cst-navy">${title}</p>
+          <p class="text-xs text-slate-600 mt-0.5 leading-snug">${message}</p>
+        </div>
+      `;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(6px)';
+        toast.style.transition = 'all 0.25s ease';
+        setTimeout(() => toast.remove(), 260);
+      }, 4200);
+    }
+
+    function addAuditLog(action, detail, severity = 'info') {
+      const site = SITES[currentSite];
+      const actorLabel = currentRole === 'ADMIN'
+        ? 'Admin Technique CST'
+        : currentRole === 'SUPERVISEUR_CENTRAL'
+          ? 'Superviseur Central CST'
+          : currentRole === 'SUPERVISEUR_SITE'
+            ? `${site.supervisor} (Sup. Site)`
+            : `${site.operator} (Vendeur)`;
+
+      AUDIT_LOGS.unshift({
+        time: getCurrentTimeStr(),
+        user: actorLabel,
+        site: currentSite,
+        action,
+        detail,
+        severity
+      });
+      renderAuditLogs();
+    }
+
+    // -----------------------------------------------------------------------
+    // 3. NAVIGATION ENTRE LES 3 PÔLES ET LES 4 PROFILS
+    // -----------------------------------------------------------------------
+    function switchSite(siteId) {
+      currentSite = siteId;
+      cart = []; // Réinitialise le panier lors du changement de pôle physique
+      updateHeaderUI();
+      renderAllViews();
+      showToast(
+        `Changement de Pôle : ${SITES[siteId].shortName}`,
+        `Vous opérez désormais sur ${SITES[siteId].fullName}.`,
+        'info'
+      );
+    }
+
+    function switchRole(roleId) {
+      currentRole = roleId;
+      document.querySelectorAll('.role-view').forEach(el => el.classList.add('hidden'));
+      const activeView = document.getElementById(`view-${roleId}`);
+      if (activeView) activeView.classList.remove('hidden');
+
+      const roleIcons = {
+        VENDEUR: 'fa-cash-register',
+        SUPERVISEUR_SITE: 'fa-user-tie',
+        SUPERVISEUR_CENTRAL: 'fa-globe',
+        ADMIN: 'fa-gears'
+      };
+      document.getElementById('role-icon').className = `fa-solid ${roleIcons[roleId]} text-amber-400 mr-2.5 text-sm`;
+
+      updateHeaderUI();
+      renderAllViews();
+    }
+
+    function updateHeaderUI() {
+      const site = SITES[currentSite];
+      // Boutons Pôles
+      document.querySelectorAll('.site-btn').forEach(btn => {
+        const isSelected = btn.dataset.site === currentSite;
+        btn.className = isSelected
+          ? 'site-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-cst-red text-white shadow-xs transition-all'
+          : 'site-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:bg-white/80 transition-all';
+      });
+
+      // Infos contextuelles
+      let operatorText = site.operator;
+      if (currentRole === 'SUPERVISEUR_SITE') operatorText = `${site.supervisor} (Superviseur Site)`;
+      if (currentRole === 'SUPERVISEUR_CENTRAL') operatorText = 'Direction Financière & Exploitation (Central)';
+      if (currentRole === 'ADMIN') operatorText = 'Ingénieur Système SI-CST (Admin)';
+
+      document.getElementById('current-operator-name').textContent = operatorText;
+      document.getElementById('current-site-label').textContent = `Site actif : ${site.fullName}`;
+    }
+
+    // -----------------------------------------------------------------------
+    // 4. VUE 1 : VENDEUR (CAISSE, CATALOGUE, RÈGLE PLANÉTARIUM, PANIER)
+    // -----------------------------------------------------------------------
+    function getSiteRegisterTotals(siteId) {
+      const reg = SITES[siteId].register;
+      const validSales = TRANSACTIONS.filter(t => t.site === siteId && t.status === 'VALIDEE');
+      const totalSales = validSales.reduce((sum, t) => sum + t.total, 0);
+      return {
+        initial: reg.initialFund,
+        sales: totalSales,
+        theoretical: reg.initialFund + totalSales,
+        count: validSales.length
+      };
+    }
+
+    function renderRegisterBanner() {
+      const site = SITES[currentSite];
+      const reg = site.register;
+      const totals = getSiteRegisterTotals(currentSite);
+
+      document.getElementById('register-title').textContent = reg.name;
+      document.getElementById('register-initial-amount').textContent = formatTND(totals.initial);
+      document.getElementById('register-sales-amount').textContent = formatTND(totals.sales);
+      document.getElementById('register-theoretical-amount').textContent = formatTND(totals.theoretical);
+
+      const badge = document.getElementById('register-badge');
+      const iconBox = document.getElementById('register-status-icon');
+      const btnToggle = document.getElementById('btn-toggle-register');
+      const infoText = document.getElementById('register-opened-info');
+
+      if (reg.isOpen) {
+        badge.textContent = 'OUVERTE';
+        badge.className = 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-200';
+        iconBox.className = 'w-11 h-11 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-lg border border-emerald-200';
+        iconBox.innerHTML = '<i class="fa-solid fa-lock-open"></i>';
+        infoText.textContent = `Ouverte à ${reg.openedAt} par ${site.operator}`;
+        btnToggle.innerHTML = '<i class="fa-solid fa-calculator"></i><span>Clôturer la Caisse</span>';
+        btnToggle.className = 'px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-cst-navy text-white hover:bg-cst-navyLight transition-all flex items-center gap-2 shadow-sm';
+      } else {
+        badge.textContent = 'CLÔTURÉE';
+        badge.className = 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-red-100 text-cst-red border border-red-200';
+        iconBox.className = 'w-11 h-11 rounded-xl bg-red-50 text-cst-red flex items-center justify-center text-lg border border-red-200';
+        iconBox.innerHTML = '<i class="fa-solid fa-lock"></i>';
+        infoText.textContent = `Caisse clôturée • Écart constaté : ${formatTND(reg.variance)}`;
+        btnToggle.innerHTML = '<i class="fa-solid fa-key"></i><span>Ouvrir la Caisse</span>';
+        btnToggle.className = 'px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-emerald-600 text-white hover:bg-emerald-700 transition-all flex items-center gap-2 shadow-sm';
+      }
+    }
+
+    function renderCatalogFilters() {
+      const families = ['Toutes', 'Billetterie', 'Activités scientifiques', 'Autres prestations'];
+      const categories = ['Toutes', 'Espaces scientifiques', 'Planétarium', 'Pavillon Explora', 'Expositions temporaires', 'Ateliers'];
+
+      document.getElementById('family-filters').innerHTML = families.map(f => `
+        <button onclick="setFamilyFilter('${f}')" class="px-3 py-1.5 rounded-xl text-xs font-semibold transition-all ${
+          selectedFamily === f
+            ? 'bg-cst-navy text-white shadow-xs'
+            : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+        }">${f}</button>
+      `).join('');
+
+      document.getElementById('category-filters').innerHTML = categories.map(c => `
+        <button onclick="setCategoryFilter('${c}')" class="px-3 py-1 rounded-lg text-xs font-medium transition-all ${
+          selectedCategory === c
+            ? 'bg-cst-red text-white shadow-xs'
+            : 'bg-slate-50 text-slate-600 border border-slate-200 hover:bg-slate-100'
+        }">${c}</button>
+      `).join('');
+    }
+
+    function setFamilyFilter(f) {
+      selectedFamily = f;
+      renderCatalogFilters();
+      renderTicketsGrid();
+    }
+
+    function setCategoryFilter(c) {
+      selectedCategory = c;
+      renderCatalogFilters();
+      renderTicketsGrid();
+    }
+
+    function renderTicketsGrid() {
+      const grid = document.getElementById('tickets-grid');
+      const filtered = CATALOG.filter(tk => {
+        if (!tk.active) return false;
+        if (selectedFamily !== 'Toutes' && tk.family !== selectedFamily) return false;
+        if (selectedCategory !== 'Toutes' && tk.category !== selectedCategory) return false;
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        grid.innerHTML = `
+          <div class="col-span-full bg-white rounded-2xl p-8 text-center border border-slate-200 text-slate-500 text-sm">
+            Aucune prestation active ne correspond à ces filtres.
+          </div>
+        `;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(tk => {
+        const maxCap = tk.maxCapacity[currentSite];
+        const sold = tk.soldCount[currentSite];
+        // Quantité déjà réservée dans le panier courant
+        const inCartQty = cart.filter(item => item.ticketId === tk.id).reduce((s, i) => s + i.qty, 0);
+        const remaining = Math.max(0, maxCap - sold - inCartQty);
+        const pctUsed = Math.min(100, Math.round(((sold + inCartQty) / maxCap) * 100));
+
+        let barColor = 'bg-emerald-500';
+        if (pctUsed >= 85) barColor = 'bg-cst-red';
+        else if (pctUsed >= 65) barColor = 'bg-amber-500';
+
+        const isPlanetarium = tk.requiresEspacesScientifiques;
+
+        return `
+          <div class="bg-white rounded-2xl p-4 shadow-card border ${isPlanetarium ? 'border-indigo-200/90' : 'border-slate-200/80'} hover:border-cst-navy/40 transition-all flex flex-col justify-between gap-3">
+            <div>
+              <div class="flex items-start justify-between gap-2">
+                <span class="inline-flex items-center px-2.5 py-0.5 rounded-lg text-[11px] font-bold ${
+                  isPlanetarium
+                    ? 'bg-indigo-50 text-indigo-700 border border-indigo-200'
+                    : tk.isEspacesScientifiques
+                      ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                      : 'bg-slate-100 text-slate-700'
+                }">
+                  ${tk.category}
+                </span>
+                <span class="font-mono text-[11px] font-semibold text-slate-400">${tk.code}</span>
+              </div>
+
+              <h4 class="font-bold text-cst-navy text-sm mt-2 leading-snug">${tk.name}</h4>
+
+              <div class="flex flex-wrap items-center gap-3 mt-2 text-xs text-slate-500">
+                <span class="inline-flex items-center gap-1">
+                  <i class="fa-regular fa-clock text-cst-red"></i> ${tk.slot}
+                </span>
+                ${isPlanetarium ? `
+                  <span class="inline-flex items-center gap-1 text-indigo-600 font-semibold">
+                    <i class="fa-solid fa-link"></i> Requiert Espaces Sc.
+                  </span>
+                ` : ''}
+              </div>
+            </div>
+
+            <div class="space-y-3 pt-2 border-t border-slate-100">
+              <!-- Jauge de capacité (Article 3.6 & 4.3) -->
+              <div>
+                <div class="flex justify-between text-[11px] mb-1">
+                  <span class="text-slate-500">Disponibilité créneau</span>
+                  <span class="font-bold ${remaining === 0 ? 'text-cst-red' : 'text-slate-700'}">
+                    ${remaining} / ${maxCap} places
+                  </span>
+                </div>
+                <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                  <div class="h-full ${barColor} transition-all duration-300" style="width: ${pctUsed}%"></div>
+                </div>
+              </div>
+
+              <div class="flex items-center justify-between">
+                <span class="text-base font-extrabold text-cst-navy">${formatTND(tk.price)}</span>
+                <button
+                  onclick="addToCart('${tk.id}')"
+                  ${remaining === 0 ? 'disabled' : ''}
+                  class="px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${
+                    remaining === 0
+                      ? 'bg-slate-100 text-slate-400 cursor-not-allowed'
+                      : 'bg-cst-navy hover:bg-cst-red text-white shadow-xs'
+                  }"
+                >
+                  <i class="fa-solid fa-plus"></i>
+                  <span>${remaining === 0 ? 'Complet' : 'Ajouter'}</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // -----------------------------------------------------------------------
+    // 5. LOGIQUE PANIER & RÈGLE MÉTIER CRITIQUE DU PLANÉTARIUM (ARTICLE 4.5)
+    // -----------------------------------------------------------------------
+    function hasValidEspacesScientifiquesInCart() {
+      return cart.some(item => {
+        const tk = CATALOG.find(t => t.id === item.ticketId);
+        return tk && tk.isEspacesScientifiques && item.qty > 0;
+      });
+    }
+
+    function addToCart(ticketId, options = {}) {
+      if (!SITES[currentSite].register.isOpen) {
+        showToast('Caisse fermée', 'Veuillez ouvrir la caisse avant d’enregistrer une vente.', 'error');
+        return;
+      }
+
+      const tk = CATALOG.find(t => t.id === ticketId);
+      if (!tk) return;
+
+      // Vérification capacité disponible (Article 4.3)
+      const maxCap = tk.maxCapacity[currentSite];
+      const sold = tk.soldCount[currentSite];
+      const currentInCart = cart.filter(i => i.ticketId === ticketId).reduce((s, i) => s + i.qty, 0);
+
+      if (sold + currentInCart + 1 > maxCap) {
+        showToast('Capacité maximale atteinte', `Plus aucune place disponible pour "${tk.name}" (${tk.slot}).`, 'error');
+        return;
+      }
+
+      // CONTRÔLE RÈGLE MÉTIER PLANÉTARIUM (Article 4.5)
+      if (tk.requiresEspacesScientifiques && !options.isSupplement) {
+        if (!hasValidEspacesScientifiquesInCart()) {
+          showToast(
+            'Blocage Règle CST Art. 4.5',
+            'Le ticket Planétarium ne peut pas être vendu seul. Sélectionnez d’abord un ticket Espaces scientifiques ou ajoutez un Supplément sur billet valide.',
+            'error'
+          );
+          addAuditLog(
+            'BLOCAGE_PLANETARIUM_ART45',
+            `Tentative d'ajout isolé de "${tk.name}" bloquée automatiquement`,
+            'warning'
+          );
+          // Met en évidence l'alerte dans le panier
+          const alertBox = document.getElementById('planetarium-rule-alert');
+          alertBox.classList.remove('hidden');
+          setTimeout(() => alertBox.classList.add('hidden'), 6500);
+          return;
+        }
+      }
+
+      const existing = cart.find(i =>
+        i.ticketId === ticketId &&
+        Boolean(i.isSupplement) === Boolean(options.isSupplement) &&
+        i.refTicketNumber === (options.refTicketNumber || null)
+      );
+
+      if (existing) {
+        existing.qty += 1;
+      } else {
+        cart.push({
+          ticketId,
+          qty: 1,
+          isSupplement: Boolean(options.isSupplement),
+          refTicketNumber: options.refTicketNumber || null
+        });
+      }
+
+      renderCart();
+      renderTicketsGrid();
+    }
+
+    function updateCartQty(index, delta) {
+      const item = cart[index];
+      if (!item) return;
+      const tk = CATALOG.find(t => t.id === item.ticketId);
+
+      if (delta > 0) {
+        const maxCap = tk.maxCapacity[currentSite];
+        const sold = tk.soldCount[currentSite];
+        const currentInCart = cart.filter(i => i.ticketId === item.ticketId).reduce((s, i) => s + i.qty, 0);
+        if (sold + currentInCart + 1 > maxCap) {
+          showToast('Capacité atteinte', `Maximum ${maxCap} places autorisées pour ce créneau.`, 'warning');
+          return;
+        }
+      }
+
+      item.qty += delta;
+      if (item.qty <= 0) {
+        cart.splice(index, 1);
+      }
+
+      // Vérification de cohérence si l'utilisateur a supprimé les billets Espaces Scientifiques en laissant un Planétarium non-supplément
+      if (!hasValidEspacesScientifiquesInCart()) {
+        const orphanPlanetariumIdx = cart.findIndex(i => {
+          const t = CATALOG.find(x => x.id === i.ticketId);
+          return t && t.requiresEspacesScientifiques && !i.isSupplement;
+        });
+        if (orphanPlanetariumIdx !== -1) {
+          cart.splice(orphanPlanetariumIdx, 1);
+          showToast(
+            'Règle Art. 4.5 appliquée',
+            'Le billet Planétarium associé a été retiré car aucun billet Espaces scientifiques n’est présent dans le panier.',
+            'warning'
+          );
+        }
+      }
+
+      renderCart();
+      renderTicketsGrid();
+    }
+
+    function clearCart() {
+      cart = [];
+      document.getElementById('planetarium-rule-alert').classList.add('hidden');
+      renderCart();
+      renderTicketsGrid();
+    }
+
+    function selectPaymentMethod(method) {
+      selectedPaymentMethod = method;
+      document.querySelectorAll('.pm-btn').forEach(btn => {
+        const active = btn.dataset.pm === method;
+        btn.className = active
+          ? 'pm-btn py-2 px-3 rounded-xl border-2 border-cst-navy bg-cst-navy/5 text-cst-navy text-xs font-bold flex items-center gap-2 transition-all'
+          : 'pm-btn py-2 px-3 rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 text-xs font-semibold flex items-center gap-2 transition-all';
+      });
+    }
+
+    function renderCart() {
+      const container = document.getElementById('cart-items-container');
+      const btnValidate = document.getElementById('btn-validate-sale');
+
+      if (cart.length === 0) {
+        container.innerHTML = `
+          <div class="py-10 text-center text-slate-400 space-y-2">
+            <i class="fa-solid fa-basket-shopping text-2xl text-slate-300"></i>
+            <p class="text-xs font-medium">Aucune prestation sélectionnée</p>
+            <p class="text-[11px]">Cliquez sur un ticket du catalogue pour démarrer une vente.</p>
+          </div>
+        `;
+        document.getElementById('cart-total-qty').textContent = '0';
+        document.getElementById('cart-total-amount').textContent = '0,000 TND';
+        btnValidate.disabled = true;
+        return;
+      }
+
+      let totalQty = 0;
+      let totalAmount = 0;
+
+      container.innerHTML = cart.map((item, idx) => {
+        const tk = CATALOG.find(t => t.id === item.ticketId);
+        const lineTotal = tk.price * item.qty;
+        totalQty += item.qty;
+        totalAmount += lineTotal;
+
+        return `
+          <div class="py-3 flex items-start justify-between gap-3">
+            <div class="min-w-0 flex-1">
+              <p class="text-xs font-bold text-cst-navy leading-snug">${tk.name}</p>
+              <div class="flex flex-wrap items-center gap-1.5 mt-1">
+                <span class="text-[11px] text-slate-500">${formatTND(tk.price)} / u</span>
+                ${item.isSupplement ? `
+                  <span class="px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200 text-[10px] font-bold">
+                    Supplément sur ${item.refTicketNumber}
+                  </span>
+                ` : ''}
+              </div>
+            </div>
+
+            <div class="flex items-center gap-2 shrink-0">
+              <div class="flex items-center bg-slate-100 rounded-lg border border-slate-200">
+                <button onclick="updateCartQty(${idx}, -1)" class="w-6 h-6 flex items-center justify-center text-slate-600 hover:text-cst-red font-bold text-xs">−</button>
+                <span class="w-6 text-center text-xs font-bold text-cst-navy">${item.qty}</span>
+                <button onclick="updateCartQty(${idx}, 1)" class="w-6 h-6 flex items-center justify-center text-slate-600 hover:text-emerald-600 font-bold text-xs">+</button>
+              </div>
+              <span class="text-xs font-extrabold text-cst-navy w-20 text-right">${formatTND(lineTotal)}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('cart-total-qty').textContent = totalQty;
+      document.getElementById('cart-total-amount').textContent = formatTND(totalAmount);
+      btnValidate.disabled = false;
+    }
+
+    // -----------------------------------------------------------------------
+    // 6. SUPPLÉMENT PLANÉTARIUM SUR TICKET EXISTANT (MODALE ART. 3.9 & 4.5)
+    // -----------------------------------------------------------------------
+    function openSupplementModal() {
+      if (!SITES[currentSite].register.isOpen) {
+        showToast('Caisse fermée', 'Ouvrez la caisse avant d’ajouter un supplément.', 'error');
+        return;
+      }
+      verifiedRefTicket = null;
+      document.getElementById('supp-ticket-ref').value = '';
+      document.getElementById('supp-verification-result').classList.add('hidden');
+      document.getElementById('supp-slot-selection').classList.add('hidden');
+      openModal('modal-supplement');
+    }
+
+    function fillRefExample(code) {
+      document.getElementById('supp-ticket-ref').value = code;
+      verifyReferenceTicket();
+    }
+
+    function verifyReferenceTicket() {
+      const ref = document.getElementById('supp-ticket-ref').value.trim().toUpperCase();
+      const resBox = document.getElementById('supp-verification-result');
+      const slotBox = document.getElementById('supp-slot-selection');
+
+      resBox.classList.remove('hidden');
+      slotBox.classList.add('hidden');
+      verifiedRefTicket = null;
+
+      if (!ref) {
+        resBox.className = 'rounded-xl p-3.5 text-xs bg-amber-50 text-amber-800 border border-amber-200';
+        resBox.innerHTML = '<i class="fa-solid fa-circle-info mr-1"></i> Veuillez saisir un numéro de ticket.';
+        return;
+      }
+
+      // Cherche d'abord dans les transactions validées de la session, sinon dans la base de référence
+      let found = REFERENCE_TICKETS_DB[ref];
+      if (!found) {
+        const sessionTx = TRANSACTIONS.find(t => t.id === ref && t.status === 'VALIDEE');
+        if (sessionTx && sessionTx.lines.some(l => {
+          const tk = CATALOG.find(x => x.id === l.ticketId);
+          return tk && tk.isEspacesScientifiques;
+        })) {
+          found = {
+            number: sessionTx.id,
+            site: sessionTx.site,
+            type: 'Espaces Scientifiques (Session du jour)',
+            isEspacesScientifiques: true,
+            isValidToday: true,
+            dateLabel: `Émis aujourd'hui à ${sessionTx.time} — Valide`
+          };
+        }
+      }
+
+      if (!found) {
+        resBox.className = 'rounded-xl p-3.5 text-xs bg-red-50 text-red-800 border border-red-200';
+        resBox.innerHTML = `<strong>Ticket introuvable ou non éligible :</strong> Aucun billet <em>Espaces scientifiques</em> trouvé sous la référence <span class="font-mono">${ref}</span>.`;
+        return;
+      }
+
+      if (!found.isValidToday) {
+        resBox.className = 'rounded-xl p-3.5 text-xs bg-red-50 text-red-800 border border-red-200';
+        resBox.innerHTML = `
+          <p class="font-bold text-cst-red"><i class="fa-solid fa-ban mr-1"></i> Ajout Planétarium INTERDIT (Article 4.5)</p>
+          <p class="mt-1">Le ticket <strong>${found.number}</strong> est <strong>expiré</strong> (${found.dateLabel}). Un supplément Planétarium ne peut être rattaché qu'à un ticket Espaces scientifiques en cours de validité.</p>
+        `;
+        addAuditLog('REFUS_SUPPLEMENT_EXPIRE', `Tentative de supplément Planétarium refusée sur billet expiré ${found.number}`, 'warning');
+        return;
+      }
+
+      // Ticket valide !
+      verifiedRefTicket = found;
+      resBox.className = 'rounded-xl p-3.5 text-xs bg-emerald-50 text-emerald-800 border border-emerald-200';
+      resBox.innerHTML = `
+        <p class="font-bold"><i class="fa-solid fa-circle-check mr-1"></i> Ticket Espaces Scientifiques Valide</p>
+        <p class="mt-0.5">Réf : <span class="font-mono font-bold">${found.number}</span> • ${found.dateLabel}</p>
+      `;
+
+      // Peuple la liste des créneaux Planétarium disponibles
+      const planetariumTickets = CATALOG.filter(t => t.requiresEspacesScientifiques && t.active);
+      const select = document.getElementById('supp-planetarium-ticket-id');
+      select.innerHTML = planetariumTickets.map(t => {
+        const rem = t.maxCapacity[currentSite] - t.soldCount[currentSite];
+        return `<option value="${t.id}" ${rem <= 0 ? 'disabled' : ''}>
+          ${t.name} (${t.slot}) — ${formatTND(t.price)} [${rem} places restantes]
+        </option>`;
+      }).join('');
+
+      slotBox.classList.remove('hidden');
+    }
+
+    function confirmAddSupplement() {
+      if (!verifiedRefTicket) return;
+      const tkId = document.getElementById('supp-planetarium-ticket-id').value;
+      addToCart(tkId, {
+        isSupplement: true,
+        refTicketNumber: verifiedRefTicket.number
+      });
+      addAuditLog(
+        'AJOUT_SUPPLEMENT_PLANETARIUM',
+        `Supplément Planétarium rattaché au ticket valide ${verifiedRefTicket.number}`,
+        'info'
+      );
+      closeModal('modal-supplement');
+      showToast(
+        'Supplément Planétarium ajouté',
+        `Rattaché au billet valide ${verifiedRefTicket.number}.`,
+        'success'
+      );
+    }
+
+    // -----------------------------------------------------------------------
+    // 7. VALIDATION DE VENTE & ÉDITION DU TICKET OFFICIEL CST
+    // -----------------------------------------------------------------------
+    function validateSale() {
+      if (cart.length === 0) return;
+      const site = SITES[currentSite];
+      if (!site.register.isOpen) {
+        showToast('Caisse fermée', 'Ouverture de caisse requise.', 'error');
+        return;
+      }
+
+      // Décrémente les capacités et construit les lignes définitives
+      let total = 0;
+      const lines = cart.map(item => {
+        const tk = CATALOG.find(t => t.id === item.ticketId);
+        tk.soldCount[currentSite] += item.qty;
+        const lineAmount = tk.price * item.qty;
+        total += lineAmount;
+        return {
+          ticketId: tk.id,
+          name: item.isSupplement ? `[SUPPLÉMENT] ${tk.name} (Réf: ${item.refTicketNumber})` : `${tk.name} (${tk.slot})`,
+          category: tk.category,
+          qty: item.qty,
+          unitPrice: tk.price,
+          isSupplement: item.isSupplement
+        };
+      });
+
+      txSequence += 1;
+      const txId = `CST-${site.prefix}-2026-${txSequence}`;
+      const timeNow = getCurrentTimeStr().slice(0, 5);
+
+      const newTx = {
+        id: txId,
+        site: currentSite,
+        register: 'Caisse #01',
+        seller: site.operator,
+        time: timeNow,
+        paymentMethod: selectedPaymentMethod,
+        status: 'VALIDEE',
+        cancelReason: null,
+        total,
+        lines
+      };
+
+      TRANSACTIONS.unshift(newTx);
+      cart = [];
+
+      addAuditLog(
+        'VENTE_VALIDEE',
+        `Transaction ${txId} encaissée (${formatTND(total)} via ${selectedPaymentMethod})`,
+        'success'
+      );
+
+      renderAllViews();
+      openTicketReceiptModal(newTx);
+      showToast('Vente validée avec succès', `Ticket ${txId} édité (${formatTND(total)}).`, 'success');
+    }
+
+    function openTicketReceiptModal(tx) {
+      const site = SITES[tx.site];
+      document.getElementById('tk-pole-name').textContent = site.fullName;
+      document.getElementById('tk-number').textContent = tx.id;
+      document.getElementById('tk-datetime').textContent = `01/12/2026 ${tx.time}`;
+      document.getElementById('tk-agent').textContent = `${tx.register} • ${tx.seller}`;
+      document.getElementById('tk-payment').textContent = tx.paymentMethod;
+      document.getElementById('tk-total').textContent = formatTND(tx.total);
+      document.getElementById('tk-hash').textContent = `SIG-${tx.id.replace(/-/g, '')}`;
+
+      document.getElementById('tk-lines').innerHTML = tx.lines.map(l => `
+        <div class="flex justify-between items-start gap-2">
+          <div>
+            <p class="font-bold text-cst-navy">${l.qty} × ${l.name}</p>
+            <p class="text-[10px] text-slate-400">PU : ${formatTND(l.unitPrice)}</p>
+          </div>
+          <span class="font-bold text-slate-800 shrink-0">${formatTND(l.qty * l.unitPrice)}</span>
+        </div>
+      `).join('');
+
+      // Génération d'un QR Code SVG déterministe basé sur le numéro de ticket
+      document.getElementById('tk-qrcode').innerHTML = generateSVGQRCode(tx.id);
+      openModal('modal-ticket');
+    }
+
+    function generateSVGQRCode(seedStr) {
+      let hash = 0;
+      for (let i = 0; i < seedStr.length; i++) {
+        hash = ((hash << 5) - hash) + seedStr.charCodeAt(i);
+        hash |= 0;
+      }
+      const size = 11;
+      let cells = '';
+      for (let r = 0; r < size; r++) {
+        for (let c = 0; c < size; c++) {
+          // Coins de repérage QR
+          const isFinder = (r < 3 && c < 3) || (r < 3 && c >= size - 3) || (r >= size - 3 && c < 3);
+          const bit = isFinder || (((Math.abs(hash + r * 17 + c * 31)) % 3) === 0);
+          if (bit) {
+            cells += `<rect x="${c * 8 + 6}" y="${r * 8 + 6}" width="7" height="7" rx="1" fill="#0F2942"/>`;
+          }
+        }
+      }
+      return `<svg viewBox="0 0 100 100" class="w-24 h-24 border border-slate-200 rounded-lg p-1 bg-white">${cells}</svg>`;
+    }
+
+    // -----------------------------------------------------------------------
+    // 8. OUVERTURE / CLÔTURE DE CAISSE & CALCUL D'ÉCART (ARTICLE 3.10 & 4.6)
+    // -----------------------------------------------------------------------
+    function openCashRegisterModal() {
+      const site = SITES[currentSite];
+      const reg = site.register;
+      const totals = getSiteRegisterTotals(currentSite);
+      const body = document.getElementById('modal-register-body');
+
+      if (reg.isOpen) {
+        document.getElementById('modal-register-title').textContent = `Clôture — ${reg.name}`;
+        body.innerHTML = `
+          <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 space-y-2 text-xs">
+            <div class="flex justify-between">
+              <span class="text-slate-500">Fond de caisse initial :</span>
+              <span class="font-bold">${formatTND(totals.initial)}</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-slate-500">Recettes validées (${totals.count} ventes) :</span>
+              <span class="font-bold text-emerald-600">+ ${formatTND(totals.sales)}</span>
+            </div>
+            <div class="flex justify-between pt-2 border-t border-slate-200 text-sm font-extrabold text-cst-navy">
+              <span>Montant théorique attendu :</span>
+              <span>${formatTND(totals.theoretical)}</span>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+              Montant réel constaté en caisse (TND)
+            </label>
+            <input type="number" step="0.5" id="register-counted-input" value="${totals.theoretical.toFixed(3)}" oninput="updateRegisterVariancePreview(${totals.theoretical})" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 font-bold text-base text-cst-navy focus:outline-none focus:border-cst-navy" />
+          </div>
+
+          <div id="register-variance-box" class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs flex justify-between items-center">
+            <span class="font-semibold text-emerald-800">Écart de caisse calculé :</span>
+            <span class="font-extrabold text-emerald-700">0,000 TND (Conforme)</span>
+          </div>
+
+          <div class="flex justify-end gap-2 pt-2">
+            <button onclick="closeModal('modal-register')" class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600">Annuler</button>
+            <button onclick="confirmCloseRegister(${totals.theoretical})" class="px-4 py-2 rounded-xl bg-cst-red text-white text-xs font-bold hover:bg-cst-redDark">
+              Valider la Clôture &amp; Éditer l'État
+            </button>
+          </div>
+        `;
+      } else {
+        document.getElementById('modal-register-title').textContent = `Ouverture — ${reg.name}`;
+        body.innerHTML = `
+          <p class="text-xs text-slate-600">Saisissez le fond de caisse initial pour démarrer une nouvelle vacation sur <strong>${site.fullName}</strong>.</p>
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Fond de caisse initial (TND)</label>
+            <input type="number" step="1" id="register-open-fund" value="200" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 font-bold text-base text-cst-navy" />
+          </div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button onclick="closeModal('modal-register')" class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600">Annuler</button>
+            <button onclick="confirmOpenRegister()" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700">Ouvrir la Caisse</button>
+          </div>
+        `;
+      }
+
+      openModal('modal-register');
+    }
+
+    function updateRegisterVariancePreview(theoretical) {
+      const counted = parseFloat(document.getElementById('register-counted-input').value) || 0;
+      const diff = counted - theoretical;
+      const box = document.getElementById('register-variance-box');
+
+      if (Math.abs(diff) < 0.001) {
+        box.className = 'p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs flex justify-between items-center';
+        box.innerHTML = `<span class="font-semibold text-emerald-800">Écart de caisse calculé :</span><span class="font-extrabold text-emerald-700">0,000 TND (Conforme)</span>`;
+      } else {
+        box.className = 'p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs flex justify-between items-center';
+        box.innerHTML = `<span class="font-semibold text-amber-900">Écart de caisse détecté :</span><span class="font-extrabold text-cst-red">${diff > 0 ? '+' : ''}${formatTND(diff)}</span>`;
+      }
+    }
+
+    function confirmCloseRegister(theoretical) {
+      const counted = parseFloat(document.getElementById('register-counted-input').value) || 0;
+      const reg = SITES[currentSite].register;
+      reg.isOpen = false;
+      reg.actualCounted = counted;
+      reg.variance = counted - theoretical;
+
+      addAuditLog(
+        'CLOTURE_CAISSE',
+        `Clôture ${reg.name} — Théorique : ${formatTND(theoretical)}, Réel : ${formatTND(counted)}, Écart : ${formatTND(reg.variance)}`,
+        Math.abs(reg.variance) > 0.001 ? 'warning' : 'info'
+      );
+
+      closeModal('modal-register');
+      renderAllViews();
+      showToast('Caisse clôturée', `État de caisse édité (Écart : ${formatTND(reg.variance)}).`, 'info');
+    }
+
+    function confirmOpenRegister() {
+      const fund = parseFloat(document.getElementById('register-open-fund').value) || 0;
+      const reg = SITES[currentSite].register;
+      reg.isOpen = true;
+      reg.initialFund = fund;
+      reg.openedAt = getCurrentTimeStr().slice(0, 5);
+      reg.variance = 0;
+
+      addAuditLog('OUVERTURE_CAISSE', `Ouverture ${reg.name} avec fond initial ${formatTND(fund)}`, 'success');
+      closeModal('modal-register');
+      renderAllViews();
+      showToast('Caisse ouverte', `${reg.name} prête pour l'encaissement.`, 'success');
+    }
+
+    // -----------------------------------------------------------------------
+    // 9. HISTORIQUE VENDEUR & ANNULATION MOTIVÉE (ARTICLE 4.7)
+    // -----------------------------------------------------------------------
+    function renderVendorSalesHistory() {
+      const site = SITES[currentSite];
+      document.getElementById('sales-history-site-name').textContent = site.shortName;
+      const q = (document.getElementById('vendor-search-input').value || '').toLowerCase();
+
+      const list = TRANSACTIONS.filter(t => {
+        if (t.site !== currentSite) return false;
+        if (!q) return true;
+        return t.id.toLowerCase().includes(q) || t.lines.some(l => l.name.toLowerCase().includes(q));
+      });
+
+      const tbody = document.getElementById('vendor-sales-tbody');
+      tbody.innerHTML = list.map(t => {
+        const isCancelled = t.status === 'ANNULEE';
+        return `
+          <tr class="${isCancelled ? 'bg-red-50/40 text-slate-400' : 'hover:bg-slate-50/80'} transition-colors">
+            <td class="py-3 px-4 font-mono font-bold ${isCancelled ? 'line-through text-slate-400' : 'text-cst-navy'}">${t.id}</td>
+            <td class="py-3 px-4">${t.time}</td>
+            <td class="py-3 px-4">
+              ${t.lines.map(l => `<div>${l.qty}× ${l.name}</div>`).join('')}
+              ${isCancelled ? `<div class="text-[11px] text-cst-red font-medium mt-0.5"><i class="fa-solid fa-circle-info mr-1"></i>Motif : ${t.cancelReason}</div>` : ''}
+            </td>
+            <td class="py-3 px-4">${t.paymentMethod}</td>
+            <td class="py-3 px-4 text-right font-bold ${isCancelled ? 'line-through' : 'text-cst-navy'}">${formatTND(t.total)}</td>
+            <td class="py-3 px-4 text-center">
+              ${isCancelled
+                ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-100 text-cst-red">ANNULÉE</span>'
+                : '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700">VALIDÉE</span>'
+              }
+            </td>
+            <td class="py-3 px-4 text-right space-x-1.5 whitespace-nowrap">
+              <button onclick='reprintTicket("${t.id}")' title="Rééditer le ticket" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold">
+                <i class="fa-solid fa-eye"></i> Ticket
+              </button>
+              ${!isCancelled ? `
+                <button onclick='openCancelModal("${t.id}")' title="Annulation motivée" class="px-2.5 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-cst-red font-semibold">
+                  Annuler
+                </button>
+              ` : ''}
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function reprintTicket(txId) {
+      const tx = TRANSACTIONS.find(t => t.id === txId);
+      if (tx) openTicketReceiptModal(tx);
+    }
+
+    function openCancelModal(txId) {
+      pendingCancelTxId = txId;
+      document.getElementById('cancel-tx-id').textContent = txId;
+      document.getElementById('cancel-reason-detail').value = '';
+      openModal('modal-cancel');
+    }
+
+    function confirmCancelTransaction() {
+      if (!pendingCancelTxId) return;
+      const tx = TRANSACTIONS.find(t => t.id === pendingCancelTxId);
+      if (!tx || tx.status === 'ANNULEE') return;
+
+      const baseReason = document.getElementById('cancel-reason-select').value;
+      const detail = document.getElementById('cancel-reason-detail').value.trim();
+      const fullReason = detail ? `${baseReason} (${detail})` : baseReason;
+
+      tx.status = 'ANNULEE';
+      tx.cancelReason = fullReason;
+
+      // Restitution des capacités
+      tx.lines.forEach(l => {
+        const tk = CATALOG.find(t => t.id === l.ticketId);
+        if (tk) {
+          tk.soldCount[tx.site] = Math.max(0, tk.soldCount[tx.site] - l.qty);
+        }
+      });
+
+      addAuditLog(
+        'ANNULATION_TRANSACTION',
+        `Transaction ${tx.id} (${formatTND(tx.total)}) annulée — Motif : ${fullReason}`,
+        'warning'
+      );
+
+      closeModal('modal-cancel');
+      renderAllViews();
+      showToast('Transaction annulée', `La vente ${tx.id} est marquée ANNULÉE et les places ont été restituées.`, 'warning');
+    }
+
+    // -----------------------------------------------------------------------
+    // 10. VUE 2 : SUPERVISEUR DE SITE (ART. 2.2.2)
+    // -----------------------------------------------------------------------
+    function renderSupervisorSiteView() {
+      const site = SITES[currentSite];
+      document.getElementById('sup-site-heading').textContent = `Tableau de Bord — ${site.fullName}`;
+
+      const siteValidTx = TRANSACTIONS.filter(t => t.site === currentSite && t.status === 'VALIDEE');
+      const siteCancelledTx = TRANSACTIONS.filter(t => t.site === currentSite && t.status === 'ANNULEE');
+      const revenue = siteValidTx.reduce((s, t) => s + t.total, 0);
+      const ticketsSold = siteValidTx.reduce((s, t) => s + t.lines.reduce((ls, l) => ls + l.qty, 0), 0);
+
+      // Taux moyen occupation Planétarium du site
+      const planTickets = CATALOG.filter(t => t.category === 'Planétarium');
+      const planCap = planTickets.reduce((s, t) => s + t.maxCapacity[currentSite], 0);
+      const planSold = planTickets.reduce((s, t) => s + t.soldCount[currentSite], 0);
+      const planRate = planCap > 0 ? Math.round((planSold / planCap) * 100) : 0;
+
+      document.getElementById('sup-site-kpis').innerHTML = `
+        <div class="bg-white rounded-2xl p-4 shadow-card border border-slate-200/80">
+          <span class="text-xs font-semibold text-slate-400 uppercase">Chiffre d'affaires (Jour)</span>
+          <p class="text-2xl font-extrabold text-cst-navy mt-1">${formatTND(revenue)}</p>
+          <span class="text-[11px] text-emerald-600 font-semibold">${siteValidTx.length} transactions validées</span>
+        </div>
+        <div class="bg-white rounded-2xl p-4 shadow-card border border-slate-200/80">
+          <span class="text-xs font-semibold text-slate-400 uppercase">Billets Émis (Session)</span>
+          <p class="text-2xl font-extrabold text-cst-red mt-1">${ticketsSold}</p>
+          <span class="text-[11px] text-slate-500">Toutes prestations confondues</span>
+        </div>
+        <div class="bg-white rounded-2xl p-4 shadow-card border border-slate-200/80">
+          <span class="text-xs font-semibold text-slate-400 uppercase">Remplissage Planétarium</span>
+          <p class="text-2xl font-extrabold text-indigo-600 mt-1">${planRate}%</p>
+          <span class="text-[11px] text-slate-500">${planSold} / ${planCap} places réservées</span>
+        </div>
+        <div class="bg-white rounded-2xl p-4 shadow-card border border-slate-200/80">
+          <span class="text-xs font-semibold text-slate-400 uppercase">Écart de Caisse</span>
+          <p class="text-2xl font-extrabold ${Math.abs(site.register.variance) > 0.001 ? 'text-cst-red' : 'text-emerald-600'} mt-1">
+            ${formatTND(site.register.variance)}
+          </p>
+          <span class="text-[11px] text-slate-500">${site.register.isOpen ? 'Vacation en cours' : 'Caisse clôturée'}</span>
+        </div>
+      `;
+
+      // État caisse & vendeur
+      const totals = getSiteRegisterTotals(currentSite);
+      document.getElementById('sup-site-registers').innerHTML = `
+        <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="font-bold text-sm text-cst-navy">${site.register.name}</span>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${site.register.isOpen ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-cst-red'}">
+                ${site.register.isOpen ? 'OUVERTE' : 'CLÔTURÉE'}
+              </span>
+            </div>
+            <p class="text-xs text-slate-500 mt-1">Vendeur affecté : <strong>${site.operator}</strong> • Ouverture : ${site.register.openedAt}</p>
+          </div>
+          <div class="text-right">
+            <span class="block text-[11px] text-slate-400">Solde théorique</span>
+            <span class="text-base font-extrabold text-cst-navy">${formatTND(totals.theoretical)}</span>
+          </div>
+        </div>
+      `;
+
+      // Capacités par prestation
+      document.getElementById('sup-site-capacities').innerHTML = CATALOG.filter(t => t.active).slice(0, 5).map(tk => {
+        const cap = tk.maxCapacity[currentSite];
+        const sold = tk.soldCount[currentSite];
+        const pct = Math.min(100, Math.round((sold / cap) * 100));
+        return `
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <span class="font-semibold text-slate-700">${tk.name} (${tk.slot})</span>
+              <span class="font-bold text-cst-navy">${sold} / ${cap} (${pct}%)</span>
+            </div>
+            <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+              <div class="h-full ${pct > 80 ? 'bg-cst-red' : 'bg-cst-navy'}" style="width: ${pct}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // Annulations du site
+      const cancelTbody = document.getElementById('sup-site-cancellations-tbody');
+      if (siteCancelledTx.length === 0) {
+        cancelTbody.innerHTML = `<tr><td colspan="5" class="py-6 text-center text-slate-400">Aucune transaction annulée sur ce pôle.</td></tr>`;
+      } else {
+        cancelTbody.innerHTML = siteCancelledTx.map(t => `
+          <tr>
+            <td class="py-3 px-4 font-mono font-bold text-cst-red">${t.id}</td>
+            <td class="py-3 px-4">${t.seller} (${t.register})</td>
+            <td class="py-3 px-4 font-bold">${formatTND(t.total)}</td>
+            <td class="py-3 px-4 text-slate-700">${t.cancelReason}</td>
+            <td class="py-3 px-4 text-slate-500">Aujourd'hui à ${t.time}</td>
+          </tr>
+        `).join('');
+      }
+    }
+
+    // -----------------------------------------------------------------------
+    // 11. VUE 3 : SUPERVISEUR CENTRAL (CONSOLIDATION 3 PÔLES - ART. 2.2.3)
+    // -----------------------------------------------------------------------
+    function renderSupervisorCentralView() {
+      const validAll = TRANSACTIONS.filter(t => t.status === 'VALIDEE');
+      const totalRev = validAll.reduce((s, t) => s + t.total, 0);
+      const totalTickets = validAll.reduce((s, t) => s + t.lines.reduce((ls, l) => ls + l.qty, 0), 0);
+
+      document.getElementById('central-kpis').innerHTML = `
+        <div class="bg-white rounded-2xl p-4 shadow-card border border-slate-200/80">
+          <span class="text-xs font-semibold text-slate-400 uppercase">Recettes Consolidées (3 Pôles)</span>
+          <p class="text-2xl font-extrabold text-cst-navy mt-1">${formatTND(totalRev)}</p>
+          <span class="text-[11px] text-emerald-600 font-semibold">Synchronisation temps réel</span>
+        </div>
+        <div class="bg-white rounded-2xl p-4 shadow-card border border-slate-200/80">
+          <span class="text-xs font-semibold text-slate-400 uppercase">Total Billets Validés</span>
+          <p class="text-2xl font-extrabold text-cst-red mt-1">${totalTickets}</p>
+          <span class="text-[11px] text-slate-500">Tunis + Tataouine + Kasserine</span>
+        </div>
+        <div class="bg-white rounded-2xl p-4 shadow-card border border-slate-200/80">
+          <span class="text-xs font-semibold text-slate-400 uppercase">Caisses Actives</span>
+          <p class="text-2xl font-extrabold text-emerald-600 mt-1">
+            ${Object.values(SITES).filter(s => s.register.isOpen).length} / 3
+          </p>
+          <span class="text-[11px] text-slate-500">Guichets opérationnels</span>
+        </div>
+        <div class="bg-white rounded-2xl p-4 shadow-card border border-slate-200/80">
+          <span class="text-xs font-semibold text-slate-400 uppercase">Transactions Annulées</span>
+          <p class="text-2xl font-extrabold text-amber-600 mt-1">
+            ${TRANSACTIONS.filter(t => t.status === 'ANNULEE').length}
+          </p>
+          <span class="text-[11px] text-slate-500">Traçabilité complète</span>
+        </div>
+      `;
+
+      // Cartes comparatives des 3 Pôles
+      const poleKeys = ['TUNIS', 'TATAOUINE', 'KASSERINE'];
+      document.getElementById('central-poles-cards').innerHTML = poleKeys.map((key, idx) => {
+        const s = SITES[key];
+        const pTx = validAll.filter(t => t.site === key);
+        const pRev = pTx.reduce((sum, t) => sum + t.total, 0);
+        const pQty = pTx.reduce((sum, t) => sum + t.lines.reduce((ls, l) => ls + l.qty, 0), 0);
+
+        return `
+          <div class="bg-white rounded-2xl p-5 shadow-soft border border-slate-200/80 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="px-2.5 py-0.5 rounded-lg text-[11px] font-bold bg-cst-navy text-white">Pôle ${idx + 1}</span>
+              <span class="text-xs font-semibold ${s.register.isOpen ? 'text-emerald-600' : 'text-cst-red'}">
+                ● ${s.register.isOpen ? 'Caisse ouverte' : 'Caisse fermée'}
+              </span>
+            </div>
+            <div>
+              <h4 class="font-extrabold text-cst-navy text-base">${s.shortName}</h4>
+              <p class="text-xs text-slate-500">Superviseur : ${s.supervisor}</p>
+            </div>
+            <div class="pt-2 border-t border-slate-100 flex justify-between items-baseline">
+              <div>
+                <span class="block text-[10px] uppercase text-slate-400">Recette</span>
+                <span class="text-lg font-extrabold text-cst-red">${formatTND(pRev)}</span>
+              </div>
+              <div class="text-right">
+                <span class="block text-[10px] uppercase text-slate-400">Billets</span>
+                <span class="text-base font-bold text-cst-navy">${pQty}</span>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // Graphique barres CA par Pôle
+      const maxPoleRev = Math.max(1, ...poleKeys.map(k => validAll.filter(t => t.site === k).reduce((s, t) => s + t.total, 0)));
+      document.getElementById('central-chart-poles').innerHTML = poleKeys.map(k => {
+        const s = SITES[k];
+        const rev = validAll.filter(t => t.site === k).reduce((sum, t) => sum + t.total, 0);
+        const pct = Math.round((rev / maxPoleRev) * 100);
+        return `
+          <div>
+            <div class="flex justify-between text-xs mb-1.5">
+              <span class="font-bold text-cst-navy">${s.fullName}</span>
+              <span class="font-extrabold text-cst-red">${formatTND(rev)}</span>
+            </div>
+            <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden">
+              <div class="h-full bg-gradient-to-r from-cst-navy to-cst-red rounded-full transition-all duration-500" style="width: ${pct}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // Graphique répartition par catégorie
+      const catTotals = {};
+      validAll.forEach(t => {
+        t.lines.forEach(l => {
+          catTotals[l.category] = (catTotals[l.category] || 0) + (l.qty * l.unitPrice);
+        });
+      });
+      const maxCat = Math.max(1, ...Object.values(catTotals));
+      document.getElementById('central-chart-categories').innerHTML = Object.entries(catTotals).map(([cat, val]) => {
+        const pct = Math.round((val / maxCat) * 100);
+        return `
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <span class="font-semibold text-slate-700">${cat}</span>
+              <span class="font-bold text-cst-navy">${formatTND(val)}</span>
+            </div>
+            <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+              <div class="h-full bg-cst-navy rounded-full" style="width: ${pct}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      renderCentralTransactions();
+    }
+
+    function renderCentralTransactions() {
+      const fSite = document.getElementById('central-filter-site').value;
+      const fPm = document.getElementById('central-filter-payment').value;
+      const fStatus = document.getElementById('central-filter-status').value;
+      const fQuery = (document.getElementById('central-filter-query').value || '').toLowerCase();
+
+      const filtered = TRANSACTIONS.filter(t => {
+        if (fSite !== 'ALL' && t.site !== fSite) return false;
+        if (fPm !== 'ALL' && t.paymentMethod !== fPm) return false;
+        if (fStatus !== 'ALL' && t.status !== fStatus) return false;
+        if (fQuery && !(
+          t.id.toLowerCase().includes(fQuery) ||
+          t.seller.toLowerCase().includes(fQuery) ||
+          t.lines.some(l => l.name.toLowerCase().includes(fQuery))
+        )) return false;
+        return true;
+      });
+
+      document.getElementById('central-tx-count').textContent = `${filtered.length} transaction(s)`;
+      document.getElementById('central-tx-tbody').innerHTML = filtered.map(t => `
+        <tr class="hover:bg-slate-50">
+          <td class="py-3 px-4 font-mono font-bold text-cst-navy">${t.id}</td>
+          <td class="py-3 px-4 font-semibold">${SITES[t.site].shortName}</td>
+          <td class="py-3 px-4">${t.register} • ${t.seller}</td>
+          <td class="py-3 px-4">${t.lines.map(l => `${l.qty}× ${l.name}`).join('<br/>')}</td>
+          <td class="py-3 px-4">${t.paymentMethod}</td>
+          <td class="py-3 px-4 text-right font-bold">${formatTND(t.total)}</td>
+          <td class="py-3 px-4 text-center">
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${
+              t.status === 'VALIDEE' ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-cst-red'
+            }">${t.status === 'VALIDEE' ? 'VALIDÉE' : 'ANNULÉE'}</span>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    // -----------------------------------------------------------------------
+    // 12. VUE 4 : ADMINISTRATEUR TECHNIQUE (RÉFÉRENTIEL & AUDIT)
+    // -----------------------------------------------------------------------
+    function renderAdminCatalog() {
+      const tbody = document.getElementById('admin-catalog-tbody');
+      tbody.innerHTML = CATALOG.map(tk => `
+        <tr class="${tk.active ? 'hover:bg-slate-50' : 'bg-slate-100/70 text-slate-400'}">
+          <td class="py-3 px-4 font-mono font-bold">${tk.code}</td>
+          <td class="py-3 px-4 font-semibold text-cst-navy">${tk.name}</td>
+          <td class="py-3 px-4">${tk.family} / <span class="text-slate-500">${tk.category}</span></td>
+          <td class="py-3 px-4">${tk.slot}</td>
+          <td class="py-3 px-4 font-bold text-cst-red">${formatTND(tk.price)}</td>
+          <td class="py-3 px-4">Tunis: ${tk.maxCapacity.TUNIS} | Ant.: ${tk.maxCapacity.TATAOUINE}</td>
+          <td class="py-3 px-4">
+            ${tk.requiresEspacesScientifiques
+              ? '<span class="px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 text-[10px] font-bold">Lié Espaces Sc.</span>'
+              : '<span class="text-slate-400">Autonome</span>'}
+          </td>
+          <td class="py-3 px-4 text-center">
+            <button onclick="toggleTicketActive('${tk.id}')" class="px-2.5 py-1 rounded-full text-[10px] font-bold transition ${
+              tk.active ? 'bg-emerald-100 text-emerald-700 hover:bg-emerald-200' : 'bg-slate-200 text-slate-600 hover:bg-slate-300'
+            }">
+              ${tk.active ? 'Actif' : 'Désactivé'}
+            </button>
+          </td>
+          <td class="py-3 px-4 text-right">
+            <button onclick="openEditTicketModal('${tk.id}')" class="px-2.5 py-1 rounded-lg bg-cst-navy text-white text-xs font-semibold hover:bg-cst-navyLight">
+              <i class="fa-solid fa-pen"></i> Modifier
+            </button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function toggleTicketActive(tkId) {
+      const tk = CATALOG.find(t => t.id === tkId);
+      if (!tk) return;
+      tk.active = !tk.active;
+      addAuditLog(
+        'PARAMETRAGE_STATUT_TICKET',
+        `Prestation "${tk.name}" (${tk.code}) passée à l'état : ${tk.active ? 'ACTIF' : 'DÉSACTIVÉ'}`,
+        'info'
+      );
+      renderAllViews();
+      showToast('Référentiel mis à jour', `Le ticket ${tk.code} est désormais ${tk.active ? 'actif' : 'désactivé'}.`, 'info');
+    }
+
+    function openEditTicketModal(tkId) {
+      const tk = CATALOG.find(t => t.id === tkId);
+      if (!tk) return;
+      document.getElementById('admin-modal-title').textContent = `Modifier — ${tk.code}`;
+      document.getElementById('edit-tk-id').value = tk.id;
+      document.getElementById('edit-tk-code').value = tk.code;
+      document.getElementById('edit-tk-name').value = tk.name;
+      document.getElementById('edit-tk-price').value = tk.price;
+      document.getElementById('edit-tk-family').value = tk.family;
+      document.getElementById('edit-tk-category').value = tk.category;
+      document.getElementById('edit-tk-slot').value = tk.slot;
+      document.getElementById('edit-tk-cap').value = tk.maxCapacity.TUNIS;
+      document.getElementById('edit-tk-requires-esp').checked = tk.requiresEspacesScientifiques;
+      openModal('modal-admin-ticket');
+    }
+
+    function openNewTicketModal() {
+      document.getElementById('admin-modal-title').textContent = 'Créer une Nouvelle Prestation / Ticket';
+      document.getElementById('edit-tk-id').value = '';
+      document.getElementById('edit-tk-code').value = 'NEW-CST';
+      document.getElementById('edit-tk-name').value = '';
+      document.getElementById('edit-tk-price').value = '5.000';
+      document.getElementById('edit-tk-slot').value = 'Journée';
+      document.getElementById('edit-tk-cap').value = '60';
+      document.getElementById('edit-tk-requires-esp').checked = false;
+      openModal('modal-admin-ticket');
+    }
+
+    function saveAdminTicket(e) {
+      e.preventDefault();
+      const id = document.getElementById('edit-tk-id').value;
+      const code = document.getElementById('edit-tk-code').value.trim().toUpperCase();
+      const name = document.getElementById('edit-tk-name').value.trim();
+      const price = parseFloat(document.getElementById('edit-tk-price').value) || 0;
+      const family = document.getElementById('edit-tk-family').value;
+      const category = document.getElementById('edit-tk-category').value;
+      const slot = document.getElementById('edit-tk-slot').value.trim();
+      const cap = parseInt(document.getElementById('edit-tk-cap').value, 10) || 50;
+      const reqEsp = document.getElementById('edit-tk-requires-esp').checked;
+
+      if (id) {
+        const tk = CATALOG.find(t => t.id === id);
+        const oldPrice = tk.price;
+        tk.code = code;
+        tk.name = name;
+        tk.price = price;
+        tk.family = family;
+        tk.category = category;
+        tk.slot = slot;
+        tk.maxCapacity = { TUNIS: cap, TATAOUINE: Math.max(10, Math.round(cap * 0.6)), KASSERINE: Math.max(10, Math.round(cap * 0.6)) };
+        tk.requiresEspacesScientifiques = reqEsp;
+
+        addAuditLog(
+          'MODIFICATION_REFERENTIEL',
+          `Ticket ${code} modifié — Tarif : ${formatTND(oldPrice)} → ${formatTND(price)}, Capacité Tunis : ${cap}`,
+          'info'
+        );
+      } else {
+        const newId = 'TK-' + Date.now();
+        CATALOG.push({
+          id: newId,
+          code,
+          name,
+          family,
+          category,
+          slot,
+          price,
+          maxCapacity: { TUNIS: cap, TATAOUINE: Math.max(10, Math.round(cap * 0.6)), KASSERINE: Math.max(10, Math.round(cap * 0.6)) },
+          soldCount: { TUNIS: 0, TATAOUINE: 0, KASSERINE: 0 },
+          isEspacesScientifiques: category === 'Espaces scientifiques',
+          requiresEspacesScientifiques: reqEsp,
+          active: true
+        });
+        addAuditLog('CREATION_PRESTATION', `Nouvelle prestation créée : ${name} (${code}) à ${formatTND(price)}`, 'success');
+      }
+
+      closeModal('modal-admin-ticket');
+      renderAllViews();
+      showToast('Référentiel enregistré', 'Les changements sont immédiatement actifs sur les 3 pôles.', 'success');
+    }
+
+    function renderAuditLogs() {
+      document.getElementById('audit-count-badge').textContent = `${AUDIT_LOGS.length} événements`;
+      const container = document.getElementById('audit-log-container');
+      container.innerHTML = AUDIT_LOGS.map(log => {
+        const badgeStyles = {
+          success: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+          warning: 'bg-amber-50 text-amber-800 border-amber-200',
+          info: 'bg-slate-100 text-slate-700 border-slate-200'
+        };
+        return `
+          <div class="p-3 rounded-xl border border-slate-100 bg-slate-50/70 flex items-start justify-between gap-3 text-xs">
+            <div class="space-y-1">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="px-2 py-0.5 rounded font-mono text-[10px] font-bold border ${badgeStyles[log.severity] || badgeStyles.info}">
+                  ${log.action}
+                </span>
+                <span class="font-bold text-cst-navy">${log.user}</span>
+                <span class="text-slate-400">• Pôle ${SITES[log.site].shortName}</span>
+              </div>
+              <p class="text-slate-600">${log.detail}</p>
+            </div>
+            <span class="font-mono text-[11px] text-slate-400 shrink-0">${log.time}</span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // -----------------------------------------------------------------------
+    // 13. GESTION MODALES, EXPORTS SIMULÉS & INITIALISATION
+    // -----------------------------------------------------------------------
+    function openModal(id) {
+      const m = document.getElementById(id);
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function closeModal(id) {
+      const m = document.getElementById(id);
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    function simulateExport(format, reportTitle) {
+      addAuditLog('EXPORT_ETAT', `Génération et téléchargement de "${reportTitle}" au format ${format}`, 'info');
+      showToast(
+        `Export ${format} généré`,
+        `Le document "${reportTitle}" (${SITES[currentSite].shortName}) est prêt.`,
+        'success'
+      );
+    }
+
+    function renderAllViews() {
+      renderRegisterBanner();
+      renderCatalogFilters();
+      renderTicketsGrid();
+      renderCart();
+      renderVendorSalesHistory();
+      renderSupervisorSiteView();
+      renderSupervisorCentralView();
+      renderAdminCatalog();
+      renderAuditLogs();
+    }
+
+    function updateClock() {
+      const now = new Date();
+      document.getElementById('live-clock').textContent = now.toLocaleDateString('fr-TN', {
+        weekday: 'short', day: '2-digit', month: 'short', year: 'numeric'
+      }) + ' • ' + now.toTimeString().slice(0, 8);
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      selectPaymentMethod('Espèces');
+      updateHeaderUI();
+      renderAllViews();
+      updateClock();
+      setInterval(updateClock, 1000);
+    });
+  </script>
+</body>
+</html>
